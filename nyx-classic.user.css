@@ -1,0 +1,840 @@
+/* ==UserStyle==
+@name           Nyx.cz – Classic Style (exact old.png + nc.css)
+@namespace      https://nyx.cz/
+@version        1.0.0
+@description    Přesný původní tmavý styl Nyxu s levým menu na novém HTML/DOM. Zapínejte/vypínejte jedním kliknutím přes Stylus.
+@author         b3da
+==/UserStyle== */
+
+@-moz-document domain("nyx.cz") {
+
+  /* ==========================================================================
+     1. Classic Design Tokens (overrides Catppuccin / Payne / Dark / skin-auto)
+     ========================================================================== */
+  :root {
+    color-scheme: dark !important;
+
+    --font-sans: Verdana, Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+    --fs-xs: 10px;
+    --fs-sm: 11px;
+    --fs-base: 12px;
+    --fs-md: 12px;
+    --fs-lg: 13px;
+    --fs-xl: 15px;
+    --lh: 1.4;
+    --lh-prose: 1.4;
+    --fw-regular: 400;
+    --fw-medium: 400;
+    --fw-semibold: 700;
+
+    --sp-1: 3px;
+    --sp-2: 5px;
+    --sp-3: 8px;
+    --sp-4: 10px;
+    --sp-5: 15px;
+    --sp-6: 20px;
+
+    --r-sm: 0px;
+    --r: 3px;
+    --r-md: 3px;
+    --r-lg: 0px;
+    --r-pill: 3px;
+
+    --ctl-sm: 20px;
+    --ctl: 24px;
+    --ctl-lg: 28px;
+    --topbar-h: 30px;
+    --tabs-h: 24px;
+
+    --heading-weight: 700;
+    --menu-indicator-height: 0px;
+    --post-gap: 0px;
+
+    --color-bg: #151515;
+    --color-surface: #151515;
+    --color-panel: #232526;
+    --color-panel-soft: #1c1d1e;
+    --color-text: #cccccc;
+    --color-text-muted: #707275;
+    --color-icon-muted: #707275;
+
+    --color-link: #d0eb6a;
+    --color-link-hover: #d0eb6a;
+    --color-link-prose: #b60f0f;
+    --color-accent: #d0eb6a;
+    --color-accent-soft: #333333;
+    --color-accent-border: #d0eb6a;
+
+    --color-new: #b60f0f;
+    --color-positive: #0e7e17;
+    --color-negative: #b60f0f;
+    --color-positive-soft: #1a2b1c;
+    --color-negative-soft: #2c1515;
+    --color-warning: #e0a040;
+    --color-warning-soft: #302818;
+    --color-focus: rgba(208, 235, 106, 0.35);
+
+    --color-border: #333333;
+    --color-border-soft: #171819;
+    --color-menu-bg: #222222;
+    --color-menu-text: #d0eb6a;
+    --color-menu-hover: #444444;
+    --color-menu-active: #444444;
+    --color-menu-indicator: #d0eb6a;
+    --color-block-header-bg: #232526;
+    --color-block-header-text: #707275;
+    --color-bar-bg: #151515;
+
+    --color-input-bg: #2f2f2f;
+    --color-input-border: #555555;
+    --color-btn-bg: #363636;
+    --color-btn-border: #555555;
+    --color-btn-hover: #454545;
+    --color-chip-bg: #232526;
+    --color-hover: rgba(255, 255, 255, 0.04);
+    --color-reminder: #3b3b3b;
+
+    --color-map-bg: #0c0f10;
+    --color-heat-1: #3e3f46;
+    --color-heat-2: #484952;
+    --color-heat-3: #52525f;
+    --color-heat-4: #5c5c6b;
+    --color-heat-5: #666677;
+    --color-thumb-up: #b60f0f;
+    --color-thumb-down: #b60f0f;
+    --color-thumb-up-soft: transparent;
+    --color-mobile-surface: #151515;
+
+    --shadow-pop: 2px 2px 15px rgba(0, 0, 0, 0.4);
+  }
+
+  /* ==========================================================================
+     2. Base Typography, Backgrounds & Strip New Skin Decorations
+     ========================================================================== */
+  html body {
+    background-color: #151515 !important;
+    color: #cccccc !important;
+    font-family: Verdana, Arial, sans-serif !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+
+  /* Kill Catppuccin paw prints, Payne gradient/vignette, Dark vignette & cat ears */
+  html body::before,
+  html body::after,
+  html :is(#discussion-main, .layout-main) > .block:first-child > .block-header::after {
+    display: none !important;
+    content: none !important;
+    background: none !important;
+  }
+
+  /* Kill seasonal Christmas mark in tabs */
+  html .tab-season,
+  html .season-mark {
+    display: none !important;
+  }
+
+  /* Kill card / bar drop shadows from Catppuccin & Payne */
+  html :where(.block, .card:not(.prose *), .front-band, .topics-tile, .create-tile, .page > .topbar, .page > .tabs) {
+    box-shadow: none !important;
+  }
+
+  html a {
+    color: #d0eb6a;
+    text-decoration: none;
+  }
+
+  html .avatar,
+  html .post-avatar .avatar {
+    border-radius: 0 !important;
+  }
+
+  /* ==========================================================================
+     3. Desktop Layout: Classic Left Vertical Sidebar & Full-Width Page
+     ========================================================================== */
+  @media (min-width: 640px) {
+    :root {
+      --menubar-h: 0px;
+      --classic-sidebar-w: 82px;
+    }
+
+    html body {
+      padding-left: var(--classic-sidebar-w) !important;
+      padding-top: 0 !important;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+
+    /* Override page-capped so content uses full viewport width like old Nyx */
+    html body.page-capped {
+      --page-right: 0px !important;
+      --page-w: 100% !important;
+    }
+
+    html body.page-capped.chat-open {
+      --page-right: calc(var(--chat-w) + var(--sp-4)) !important;
+    }
+
+    html .page-capped .page {
+      max-width: none !important;
+      margin-left: 0 !important;
+      margin-right: 0 !important;
+    }
+
+    html body.chat-open .page > :is(.alerts, .layout, .topbar, .tabs) {
+      margin-right: calc(var(--chat-w) + var(--sp-4)) !important;
+    }
+
+    /* Fixed Left Vertical Menubar (matches old.png) */
+    html body > .menubar {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      bottom: 0 !important;
+      width: var(--classic-sidebar-w) !important;
+      height: 100vh !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      justify-content: flex-start !important;
+      padding: 4px 0 !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      background: #222222 !important;
+      background-image: none !important;
+      border-right: 1px solid #151515 !important;
+      z-index: 1001 !important;
+      scrollbar-width: thin;
+    }
+
+    html body > .menubar > .menubar-item {
+      display: block !important;
+      flex: 0 0 auto !important;
+      width: 100% !important;
+      margin: 0 !important;
+      text-align: right !important;
+      font-size: 11px !important;
+      line-height: 1.4 !important;
+    }
+
+    html body > .menubar > .menubar-item > a,
+    html body > .menubar > .menubar-item > button {
+      display: block !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+      padding: 3px 6px !important;
+      text-align: right !important;
+      color: #d0eb6a !important;
+      font-size: 11px !important;
+      font-weight: 400 !important;
+      line-height: 1.4 !important;
+      background: transparent !important;
+      border: 1px solid transparent !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      transition: none !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+
+    /* Hide icons in desktop left sidebar, always show labels */
+    html body > .menubar > .menubar-item > a > .icon-entypo,
+    html body > .menubar > .menubar-item > button > .icon-entypo {
+      display: none !important;
+    }
+
+    html body > .menubar > .menubar-item > :is(a, button) > b {
+      position: static !important;
+      width: auto !important;
+      height: auto !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      clip-path: none !important;
+      font-weight: 400 !important;
+      display: inline !important;
+    }
+
+    html body > .menubar > .menubar-item.active > a,
+    html body > .menubar > .menubar-item > a:hover,
+    html body > .menubar > .menubar-item > button:hover {
+      background: #444444 !important;
+      border: 1px solid #d0eb6a !important;
+      box-shadow: none !important;
+      color: #d0eb6a !important;
+    }
+
+    /* Unread mail badge in sidebar */
+    html body > .menubar .menubar-item.mail > a > .badge {
+      display: inline !important;
+      margin-left: 3px !important;
+      padding: 0 3px !important;
+      background: #b60f0f !important;
+      color: #ffffff !important;
+      border-radius: 2px !important;
+      font-size: 10px !important;
+    }
+
+    html body > .menubar > .menubar-spacer {
+      flex: 1 1 auto !important;
+      min-height: 8px;
+    }
+
+    /* Account button & dropdown opening cleanly to the right of sidebar */
+    html body > .menubar .menubar-account {
+      display: block !important;
+      width: 100% !important;
+    }
+
+    html body > .menubar .menubar-account > .dropdown-toggle {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+      gap: 4px !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+      padding: 4px 6px !important;
+      font-size: 11px !important;
+      color: #d0eb6a !important;
+      border: 1px solid transparent !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+    }
+
+    html body > .menubar .menubar-account > .dropdown-toggle .avatar {
+      width: 16px !important;
+      height: 20px !important;
+      object-fit: cover;
+    }
+
+    html body > .menubar .menubar-account > .dropdown-toggle > .btn-label {
+      position: static !important;
+      width: auto !important;
+      height: auto !important;
+      margin: 0 !important;
+      clip-path: none !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      max-width: 52px;
+    }
+
+    html body > .menubar .menubar-account > .dropdown-toggle:hover,
+    html body > .menubar .menubar-account.shown > .dropdown-toggle {
+      background: #444444 !important;
+      border: 1px solid #d0eb6a !important;
+    }
+
+    html body > .menubar .menubar-account > .dropdown-menu {
+      position: fixed !important;
+      left: var(--classic-sidebar-w) !important;
+      right: auto !important;
+      top: auto !important;
+      bottom: 6px !important;
+      border: 1px solid #333333 !important;
+      border-radius: 0 !important;
+      background: #151515 !important;
+      box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.5) !important;
+      z-index: 1002 !important;
+    }
+
+    /* Guest login/register buttons in left sidebar */
+    html body > .menubar > .menubar-guest {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 4px !important;
+      padding: 4px !important;
+    }
+
+    html body > .menubar > .menubar-guest > .btn {
+      width: 100% !important;
+      padding: 3px 4px !important;
+      font-size: 11px !important;
+    }
+
+    /* Pinned new-posts toast respects left sidebar */
+    html body.page-capped #new-posts.pinned,
+    html #new-posts.pinned {
+      left: calc(var(--classic-sidebar-w) + 10px) !important;
+    }
+  }
+
+  /* ==========================================================================
+     4. Topbar & Sub-navigation Tabs (classic menu.l2)
+     ========================================================================== */
+  html .page > .topbar {
+    margin-inline: 0 !important;
+    padding: 5px 10px !important;
+    min-height: 28px !important;
+    background: #151515 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  html .topbar-search {
+    margin-left: auto;
+    max-width: 300px;
+  }
+
+  html .topbar-search .form-control {
+    height: 22px !important;
+    padding: 2px 6px !important;
+    font-size: 11px !important;
+    background: #2f2f2f !important;
+    border: 1px solid #555555 !important;
+    border-radius: 3px !important;
+  }
+
+  html .page > .tabs {
+    margin: 0 10px 10px 10px !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 22px !important;
+    background: #222222 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  html .tab {
+    min-height: 0 !important;
+    margin-left: 1px;
+  }
+
+  html .tab:first-child {
+    margin-left: 0;
+  }
+
+  html .tab .icon-entypo {
+    display: none !important;
+  }
+
+  html .tab a,
+  html .tab label {
+    padding: 3px 6px !important;
+    min-width: 65px;
+    justify-content: flex-end;
+    font-size: 11px !important;
+    font-weight: 400 !important;
+    color: #d0eb6a !important;
+    border: 1px solid transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transition: none !important;
+  }
+
+  html .tab.active a,
+  html .tab a:hover,
+  html .tab label:hover {
+    background: #444444 !important;
+    border: 1px solid #d0eb6a !important;
+    box-shadow: none !important;
+    color: #d0eb6a !important;
+  }
+
+  /* ==========================================================================
+     5. Page Container, Blocks, Headers & Layouts
+     ========================================================================== */
+  html .layout {
+    padding: 0 10px 15px 10px !important;
+    gap: 10px !important;
+  }
+
+  html .block {
+    background: #151515 !important;
+    border: 1px solid #333333 !important;
+    border-radius: 0 !important;
+  }
+
+  html .block-header {
+    padding: 6px 8px !important;
+    background: #232526 !important;
+    color: #707275 !important;
+    border-bottom: 1px solid #333333 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    border-radius: 0 !important;
+  }
+
+  html .block-header a {
+    color: #707275 !important;
+  }
+
+  html .block-header a:hover {
+    color: #d0eb6a !important;
+  }
+
+  /* Toolbar / filter bar block (matches old.png #232526 box) */
+  html .block:has(> .toolbar),
+  html .block:has(> form > .toolbar),
+  html .filter-bar {
+    background: #232526 !important;
+    border: 1px solid #333333 !important;
+    border-radius: 0 !important;
+  }
+
+  html .toolbar {
+    padding: 5px 8px !important;
+    gap: 6px 10px !important;
+    background: #232526 !important;
+  }
+
+  html .toolbar-sticky {
+    background: #232526 !important;
+    border-bottom: 1px solid #333333 !important;
+    border-radius: 0 !important;
+  }
+
+  /* ==========================================================================
+     6. Classic Gradient Buttons, Segmented Controls & Form Inputs
+     ========================================================================== */
+  html .btn,
+  html button.btn {
+    height: auto !important;
+    min-height: 22px !important;
+    padding: 3px 6px !important;
+    font-family: Verdana, Arial, sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 400 !important;
+    line-height: 1.4 !important;
+    color: #cccccc !important;
+    background: linear-gradient(0deg, #313131, #454545) !important;
+    border: 1px solid #555555 !important;
+    border-radius: 3px !important;
+    box-shadow: none !important;
+  }
+
+  html .btn:hover:where(:not(:disabled):not(.disabled)) {
+    background: linear-gradient(0deg, #3a3a3a, #4f4f4f) !important;
+    color: #ffffff !important;
+  }
+
+  html .btn.active,
+  html .btn:active,
+  html .btn:has(> input:checked) {
+    background: linear-gradient(180deg, #313131, #454545) !important;
+    border-color: #555555 !important;
+    color: #ffffff !important;
+    box-shadow: inset 1px 1px 1px 0 rgba(0, 0, 0, 0.25) !important;
+  }
+
+  html .btn-primary {
+    background: linear-gradient(0deg, #313131, #454545) !important;
+    border-color: #d0eb6a !important;
+    color: #d0eb6a !important;
+  }
+
+  html .btn-danger {
+    background: linear-gradient(0deg, #3a1919, #522222) !important;
+    border-color: #b60f0f !important;
+    color: #cccccc !important;
+  }
+
+  html .btn-group > :is(.btn, .form-control):not(:first-child),
+  html .segmented > :is(.btn, .form-control):not(:first-child) {
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+  }
+
+  html .btn-group > :is(.btn, .form-control):not(:last-child),
+  html .segmented > :is(.btn, .form-control):not(:last-child) {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+  }
+
+  html .form-control,
+  html textarea.form-control,
+  html select.form-control {
+    padding: 3px 5px !important;
+    font-family: Verdana, Arial, sans-serif !important;
+    font-size: 11px !important;
+    color: #cccccc !important;
+    background-color: #2f2f2f !important;
+    border: 1px solid #555555 !important;
+    border-radius: 3px !important;
+    box-shadow: inset 2px 5px 5px 1px rgba(0, 0, 0, 0.05) !important;
+  }
+
+  html textarea.form-control {
+    font-size: 12px !important;
+  }
+
+  html .form-control:focus {
+    background-color: #3b3b3b !important;
+    border-color: #777777 !important;
+    outline: none !important;
+  }
+
+  html input[type="checkbox"],
+  html input[type="radio"] {
+    border-radius: 2px !important;
+    accent-color: #d0eb6a;
+  }
+
+  html input[type="radio"] {
+    border-radius: 50% !important;
+  }
+
+  /* ==========================================================================
+     7. Bookmarks / History / Discussion Lists (matches old.png)
+     ========================================================================== */
+  html .block:has(> .list),
+  html .block:has(> form > .list) {
+    border-color: transparent !important;
+    background: #151515 !important;
+  }
+
+  html .list-group {
+    padding: 6px 8px !important;
+    background: #232526 !important;
+    color: #cccccc !important;
+    border-top: 1px solid #171819 !important;
+    border-bottom: 1px solid #171819 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+  }
+
+  html .list-item {
+    min-height: 24px !important;
+    padding: 2px 6px !important;
+    column-gap: 6px !important;
+    background: #151515;
+  }
+
+  html .list-item + .list-item {
+    border-top: 1px solid #0d0d0d !important;
+  }
+
+  html .list-item:hover {
+    background: #1d1d1d !important;
+    background-image: none !important;
+  }
+
+  html .list-name {
+    color: #d0eb6a !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+
+  /* Inline counts right next to discussion title (matches old.png: "5 NOVÝCH | 🔗") */
+  html .list-inline-meta .list-item :is(.counts, .list-meta),
+  html .list-item > .counts {
+    margin-left: 0 !important;
+    padding-left: 2px !important;
+    border-left: 0 !important;
+    gap: 5px !important;
+    font-size: 11px !important;
+  }
+
+  html .counts .count-new {
+    color: #b60f0f !important;
+    font-weight: 400 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0 !important;
+  }
+
+  html .counts .count-links,
+  html .counts .count-images {
+    color: #d0eb6a !important;
+  }
+
+  html .counts .count-links .icon-entypo,
+  html .counts .count-images .icon-entypo {
+    color: #d0eb6a !important;
+  }
+
+  html .counts .count-links::before,
+  html .counts .count-images::before,
+  html .counts .count-replies::before {
+    content: "| ";
+    color: #444b2a;
+    margin-right: 2px;
+  }
+
+  html .counts > :first-child::before {
+    content: none !important;
+  }
+
+  /* ==========================================================================
+     8. Classic Posts (.post → old .w / .wi / .wh / .wc)
+     ========================================================================== */
+  html .block:has(> .posts-container) {
+    background: transparent !important;
+    border: 0 !important;
+  }
+
+  html .posts-container {
+    padding: 0 !important;
+  }
+
+  html .post {
+    display: grid !important;
+    grid-template-columns: 40px minmax(0, 1fr) !important;
+    column-gap: 0 !important;
+    padding: 0 !important;
+    min-height: 50px !important;
+    background: #151515 !important;
+    border: 1px solid #333333 !important;
+    box-shadow: none !important;
+  }
+
+  @media (min-width: 640px) {
+    html .posts-container > .post,
+    html .posts-container > .post + .post {
+      margin-top: 0 !important;
+      margin-bottom: 12px !important;
+      border-top: 1px solid #333333 !important;
+    }
+  }
+
+  @media (max-width: 639.98px) {
+    html .post + .post {
+      border-top: 1px solid #333333 !important;
+    }
+  }
+
+  html .post-avatar {
+    grid-row: span 2 !important;
+    background: #232526 !important;
+    border-right: 1px solid #171819 !important;
+    padding: 0 !important;
+  }
+
+  html .post-avatar .avatar {
+    width: 40px !important;
+    height: 50px !important;
+    display: block;
+  }
+
+  html .post-header {
+    background: #232526 !important;
+    padding: 2px 5px !important;
+    min-height: 20px !important;
+    line-height: 20px !important;
+    column-gap: 6px !important;
+  }
+
+  html .post-author {
+    color: #d0eb6a !important;
+    font-weight: 700 !important;
+    font-size: 12px !important;
+  }
+
+  html .post-time {
+    color: #cccccc !important;
+    font-family: Verdana, Arial, sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+  }
+
+  html .post.new {
+    box-shadow: none !important;
+  }
+
+  html .post.new .post-time,
+  html .post.new .post-time a {
+    color: #b60f0f !important;
+  }
+
+  html .post-body {
+    padding: 5px 6px !important;
+    background: #151515 !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+  }
+
+  html .prose a {
+    color: #b60f0f !important;
+  }
+
+  html .prose a:hover {
+    text-decoration: underline;
+  }
+
+  html .prose blockquote {
+    border-left: 5px solid #333333 !important;
+    padding-left: 7px !important;
+    margin-left: 5px !important;
+    color: #cccccc !important;
+  }
+
+  /* Classic Post Heat Header Backgrounds (.wr1..wr5) */
+  html .post.heat-1 .post-header { background: #3e3f46 !important; }
+  html .post.heat-2 .post-header { background: #484952 !important; }
+  html .post.heat-3 .post-header { background: #52525f !important; }
+  html .post.heat-4 .post-header { background: #5c5c6b !important; }
+  html .post.heat-5 .post-header { background: #666677 !important; }
+
+  html .post.selected .post-header { background: #222222 !important; }
+  html .post.selected,
+  html .post.selected .post-body { background: #333333 !important; outline: none !important; }
+
+  html .post.reminder .post-header,
+  html .post.preview .post-header { background: #484c4e !important; }
+  html .post.reminder .post-body,
+  html .post.preview .post-body { background: #3b3b3b !important; }
+
+  html .post.replied .post-header { background: #343739 !important; }
+  html .post.replied .post-body { background: #272727 !important; }
+
+  html .post.rated-positive .up,
+  html .post.rated-negative .down {
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #b60f0f !important;
+  }
+
+  /* ==========================================================================
+     9. Dropdowns, Modals, Chat, Tables & Frontpage Tiles
+     ========================================================================== */
+  html .dropdown-menu,
+  html dialog.modal {
+    background: #151515 !important;
+    border: 1px solid #333333 !important;
+    border-radius: 0 !important;
+  }
+
+  html .chat-window {
+    background: #151515 !important;
+    border: 1px solid #333333 !important;
+    border-radius: 0 !important;
+    box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.4) !important;
+  }
+
+  html .chat-header {
+    background: #232526 !important;
+    padding: 4px 6px !important;
+    margin: -5px -5px 4px -5px !important;
+    border-bottom: 1px solid #333333 !important;
+  }
+
+  html .chat-message {
+    border-radius: 0 !important;
+  }
+
+  html .topics-tile,
+  html .card,
+  html .front-band {
+    background: #151515 !important;
+    border: 1px solid #333333 !important;
+    border-radius: 0 !important;
+  }
+
+  html .topics-tile:hover {
+    border-color: #d0eb6a !important;
+  }
+
+  html .badge {
+    border-radius: 2px !important;
+  }
+
+  html .badge-new {
+    background: #b60f0f !important;
+    color: #ffffff !important;
+  }
+}

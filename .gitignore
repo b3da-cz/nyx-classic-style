@@ -1,0 +1,8 @@
+# Ignore everything by default (screenshots, old assets, etc.)
+*
+
+# Keep gitignore, notes, and new classic style assets
+!.gitignore
+!nyx.md
+!nyx-classic*.js
+!nyx-classic*.css

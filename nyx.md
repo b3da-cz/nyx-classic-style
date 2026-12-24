@@ -1,0 +1,81 @@
+# Nyx.cz – analýza redesignu (starý vs. nový) a přepínání zpět do původního stylu
+
+## 1. Co se změnilo v CSS a HTML
+
+Nový Nyx je **kompletní přepis HTML šablon i CSS** (nový design systém postavený na CSS custom properties `--color-*`, `--sp-*`, `--r-*`, `@container` queries).
+
+- **Velikost CSS** (bez vloženého `@font-face` `entypo-nyx`):
+  - Starý `nc.css`: ~70 KB (celkem 88 KB), 30 ID selektorů, 339 class selektorů.
+  - Nový `catppuccin/nc.css` / `dark/nc.css`: ~164 KB (celkem 184 KB), 6 ID selektorů, 610 class selektorů.
+  - Překryv je minimální (jen 5 ID a 115 tříd – většinou knihovny jako `basicLightbox`, `croppr`, případně obecné stavy `.active`, `.block`, `.btn`, `.ignored`).
+- **Starý `nyx/nc.css` proto nelze přímo podstrčit novému Nyxu** – změnila se struktura DOM:
+  - `menu.l1` → `<menu class="menubar">` (horní sticky lišta, nově s ikonami a dropdownem `.menubar-account` pro profil/nastavení/nápovědu/odhlášení)
+  - `menu.l2` → `<menu class="tabs">` (`.tab`, `.tab.active`, nově s ikonami a `.tab-season`)
+  - `.header` → `.topbar` (`.topbar-search`, `.topbar-end`, `.topbar-friends`, `.topbar-notifications`, `.topbar-mail`)
+  - `.bookmark-list` / `.b-list` → `.list`, `.list-item`, `.list-name`, `.counts` (`.count-new`, `.count-links`, `.count-images`)
+  - `.w` / `.wi` / `.wh` / `.wc` (příspěvky) → `.post` / `.post-avatar` / `.post-header` / `.post-body` / `.prose`
+  - `.l2c` / `.l2cn` / `.l2cc` → `.layout`, `.layout-single`, `.layout-side`, `.layout-split`, `.layout-three`
+  - `body.page-capped` s `--page-max: 1440px` nově centruje a omezuje šířku stránky.
+
+### Poznámka k levému menu na `old.png`
+V přiloženém starém `nyx/nc.css` má `menu.l1` defaultně horní lištu (`position: fixed; top: 0; left: 0; display: flex; width: 100%`), ale na `old.png` je klasické **levé vertikální menu** (úvod, pošta, témata, …, odhlásit, ~80 px vlevo, text zarovnaný doprava, `#222` pozadí, aktivní položka `#444` s rámečkem `1px solid #d0eb6a`). To je přesně ta podoba, kterou obnovujeme v Classic módu.
+
+---
+
+## 2. Ovlivnilo to zásadně i JS (`cs.js`)?
+
+**Ano, DOM vrstva JS je přepsaná, ale jádro a API zůstaly stejné.**
+
+- Velikost: starý `cs.js` 453 KB → nový `cs.js` 496 KB.
+- **Stejné zůstalo:**
+  - Web Components: `nyx-chat`, `nyx-chat-user`, `nyx-notifications`, `nyx-notification` (vše v light DOM – bez Shadow DOM, takže lze bez problému stylovat běžným CSS!).
+  - Většina REST/WS endpointů (`/api/bookmarks`, `/api/discussion/`, `/api/mail/*`, `/api/status`, `/api/activity/`, passkeys, Google login).
+  - Klávesové zkratky (`Escape`, `Enter`, `e`).
+- **Změnilo se:**
+  - Selektory v JS jsou přepsané na nový DOM (`.w` → `.post`, `.item` → `.block-row` / `.post-item`, `table`/`tr`/`td` → `.form-row`, `#chat-inner` → `.chat`, MicroModal → nativní `<dialog>` + `.sheet` + `.dropdown`).
+  - Nové UI funkce: živé přepínání skinů (`#default-style`, `#dark-style`, `skin-auto`), šířka stránky (`page_width` → `body.page-capped` / `--page-max`), spodní mobilní lišta (`menubar-bottom`), `data-autosubmit` u filtrů (proto u historie zmizelo tlačítko `✓ uložit`), bulk výběr příspěvků, `.image-stack`, `.week-strip`.
+- **Závěr pro JS:** Starý `cs.js` se **nesmí** vracet (rozbil by všechny interakce na novém HTML). Nový `cs.js` naopak funguje bez problémů s naším CSS přepínačem, protože přepínač nemění strukturu DOM vyžadovanou skriptem.
+
+---
+
+## 3. Co nabízí přímo nový Nyx v nastavení (a co mu oproti `old.png` chybí)
+
+Na serveru aktuálně existují mj. tyto built-in skiny (`/css/<nazev>/nc.css`):
+- `payne` (výchozí světlý)
+- `catppuccin` (výchozí tmavý – fialový z `new.png`, navíc přidává SVG tlapky `body::after`, kočičí uši na `.block-header::after`, pill tlačítka a zaoblené avatary)
+- `dark` (**klasická tmavá paleta Nyxu**: `#151515`, `#232526`, `#d0eb6a`, hranaté avatary `border-radius: 0`, ostré rohy `--r: 2px`)
+- `gruvbox`, `forest`, `synthwave`, `onedark`
+
+Nový Nyx má v nastavení i přepínač šířky stránky (`page_width = full`), který odstraní `body.page-capped`.
+
+**Rozdíly mezi built-in `dark` skinem a přesným starým stylem (`old.png` + `nyx/nc.css`):**
+
+| Prvek | Nový Nyx (`catppuccin` / `dark`) | Starý Nyx (`old.png` + `nyx/nc.css`) |
+|---|---|---|
+| Navigace | Horní lišta s ikonami | Levé fixní vertikální menu ~80 px, bez ikon, text doprava, `#222`, aktivní `#444` + `1px solid #d0eb6a` |
+| Font | `-apple-system, BlinkMacSystemFont, Segoe UI, Roboto` `13px` | `Verdana, Arial, sans-serif` `12px`, `line-height: 1.4` |
+| Šířka stránky | Centrovaná (`--page-max: 1440px`) | Plná šířka okna (`100%`) |
+| Červená (nové, odkazy v textu, mínus) | `#f38ba8` (`catppuccin`) / `#f0776b` (`dark`) | `#b60f0f` (sytá karmínová), u historie velkými písmeny `NOVÝCH` |
+| Zelená (pozitivní) | `#a6e3a1` / `#7dc383` | `#0e7e17` |
+| Oddělovače metadat v seznamu | Mezery / šedý border | Olivové `|` (`rgb(26.6%, 29.2%, 16.6%)` ≈ `#444b2a`) |
+| Sub-menu (`.tabs`) | Horní lišta s ikonami a podtržením (`box-shadow`) | Kompaktní `#222` lišta bez ikon, aktivní `#444` + `1px solid #d0eb6a` |
+| Tlačítka (`.btn`) | Plochá (v Catppuccinu pill `999px`) | Jemný vertikální gradient `#313131 → #454545`, `1px solid #555`, `border-radius: 3px` |
+| Příspěvky (`.post`) | Jednotné pozadí, barevný proužek vlevo, kulaté avatary | `40px` sloupec `#232526` pro hranatý avatar + `#232526` `20px` hlavička + `#151515` tělo, `1px solid #333` |
+| Dekorace | Tlapky v pozadí, kočičí uši, stíny, vánoční větvička | Žádné |
+
+---
+
+## 4. Řešení: 1-click přepínač Nový ↔ Přesný starý Nyx
+
+V adresáři `nyx/` jsou připraveny dvě varianty (sdílející stejnou sadu přesných pravidel):
+
+1. **[`nyx-classic-toggle.user.js`](./nyx-classic-toggle.user.js)** *(doporučeno – Userscript pro Violentmonkey / Tampermonkey / Vivaldi)*
+   - Spouští se při `@run-at document-start` → **žádné probliknutí** fialového skinu při načtení stránky.
+   - Přidá nenápadné tlačítko **`classic` / `new`** přímo do `.menubar` (v novém i starém vzhledu zapadá do lišty) + klávesovou zkratku **`Alt + Shift + N`** + položku v menu rozšíření (`GM_registerMenuCommand`).
+   - Stav se ukládá do `localStorage` (`nyx_classic_mode`), takže drží napříč záložkami i reloady.
+   - Když je Classic mód **vypnutý**, neaplikuje se ani jeden CSS přepis – nový fialový Nyx (Catppuccin) zůstane 100% netknutý.
+   - Když je Classic mód **zapnutý**, přepne okamžitě (bez reloadu) celý web do přesné podoby `old.png` + `nyx/nc.css` bez ohledu na to, jaký skin je zrovna vybraný v nastavení Nyxu (funguje přes `catppuccin`, `payne`, `dark` i `skin-auto`).
+   - V Classic módu na desktopu (`>= 640px`) přesune `.menubar` jako fixní levý sloupec (`80px`), `.menubar-account` dropdown otevírá vpravo vedle lišty (`left: 80px`), nastaví `--menubar-h: 0px` aby sticky lišty a chat nekolidovaly, a na úzkých/mobilních oknech (`< 640px`) zachová responzivní chování.
+
+2. **[`nyx-classic.user.css`](./nyx-classic.user.css)** *(alternativa pro rozšíření Stylus)*
+   - Čisté UserCSS pro `nyx.cz` – přepínání přes kliknutí na ikonu Stylus v liště prohlížeče.
