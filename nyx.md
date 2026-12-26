@@ -133,3 +133,17 @@ V adresáři `nyx/` jsou připraveny dvě varianty (sdílející stejnou sadu p�
   - **Moderní (v klasickém layoutu):** `catppuccin`, `gruvbox`, `onedark`, `synthwave`, `payne`, `linen`, `dawn`.
 - Tlačítko v uživatelském menu (mezi `nastavení` a `soubory`) je nahrazeno rozbalovacím dropdownem `#nyx-classic-palette-menu` s volbou **Nový Nyx (vypnuto)**, skupinami **Klasické palety** / **Moderní palety**, náhledovými čtverečky barev a označením aktivní palety.
 - Stav se ukládá do `localStorage` (`nyx_classic_palette`, zpětně kompatibilní s `nyx_classic_mode`); zkratka `Alt + Shift + N` přepíná mezi novým Nyxem a naposledy vybranou paletou (`nyx_classic_last_palette`).
+
+---
+
+## 10. Vlastní paleta (`Custom`) a přepínač polohy menu (`menu vlevo`) (v1.6)
+
+- **Volba `Custom` v dropdownu palet:**
+  - Při prvním přepnutí na `Custom` (když v `localStorage` ještě není uložen klíč `nyx_classic_custom_palette`) se zkopíruje 13 základních barev + režim (`dark`/`light`) z předchozí aktivní palety a otevře se modální dialog `#nyx-classic-custom-dialog` s živým náhledem (color picker + hex vstup + výběr „Zkopírovat z palety“). Zrušení vrátí původní paletu bez uložení.
+  - Z 13 základních barev funkce `deriveFullPalette()` dopočítává kompletní sadu `--nyx-*` i `--color-*` proměnných (včetně `.heat-1..5`, gradientů tlačítek, stavů `.selected`/`.reminder`/`.replied`) a zapisuje je do dedikovaného `<style id="nyx-classic-custom-style">` hned za hlavním stylem.
+  - Po uložení si skript barvy pamatuje a další kliknutí na `Custom` rovnou přepne paletu bez otevření dialogu; dialog se znovu otevírá ikonou tužtičky (`icon-pencil`) umístěnou na stejném řádku těsně před barevnými čtverečky nebo klikem na samotné čtverečky.
+- **Přepínač `menu vlevo` (výchozí ZAP):**
+  - Samostatný řádek `#nyx-classic-menu-pos-btn` v uživatelském menu hned pod výběrem palet (ukládáno do `nyx_classic_menu_left`, výchozí `1`).
+  - Při **ZAP** zůstává fixní `82px` levý panel. Při **VYP** se v klasickém režimu přidá třída `html.nyx-classic.nyx-menu-top`, `body > .menubar` se přepne na sticky horní lištu (`26px`) s odkazy na sekce Nyxu zarovnanými zleva a [`syncTopbarLayout`](file:///Users/b3da/__code/my/scripts/nyx/nyx-classic-toggle.user.js#L3687-L3766) přesune `.topbar-search` a `.topbar-end` do `#nyx-classic-menubar-right` přímo nalevo od `.menubar-account` (pořadí zprava: `[user menu]` ← `[online 0/xxx]` ← `[global search]`).
+  - Offset pro scroll na 1. nepřečtený (`getScrollTopOffset()`) automaticky počítá s `32px` v horním menu vs. `8px` v levém menu; při vypnutí Classic režimu se `nyx-menu-top` odebere a prvky se vrátí do `.page > .topbar`.
+

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Nyx.cz – Classic Style Toggle
 // @namespace    https://nyx.cz/
-// @version      1.5.0
-// @description  Přepínač mezi novým Nyxem a původním layoutem s levým menu + dropdown výběrem všech klasických i moderních palet.
+// @version      1.6.0
+// @description  Přepínač mezi novým Nyxem a původním layoutem (menu vlevo / nahoře) + dropdown všech palet včetně Custom editoru.
 // @match        https://nyx.cz/*
 // @match        https://*.nyx.cz/*
 // @run-at       document-start
@@ -15,14 +15,21 @@
   const STORAGE_KEY = 'nyx_classic_mode';
   const PALETTE_KEY = 'nyx_classic_palette';
   const LAST_PALETTE_KEY = 'nyx_classic_last_palette';
+  const CUSTOM_PALETTE_KEY = 'nyx_classic_custom_palette';
+  const MENU_LEFT_KEY = 'nyx_classic_menu_left';
   const ROOT_CLASS = 'nyx-classic';
+  const MENU_TOP_CLASS = 'nyx-menu-top';
   const STYLE_ID = 'nyx-classic-style';
+  const CUSTOM_STYLE_ID = 'nyx-classic-custom-style';
+  const CUSTOM_DIALOG_ID = 'nyx-classic-custom-dialog';
   const PALETTE_MENU_ID = 'nyx-classic-palette-menu';
+  const MENU_POS_BTN_ID = 'nyx-classic-menu-pos-btn';
   const TOGGLE_BTN_ID = 'nyx-classic-toggle-btn';
   const TOGGLE_GUEST_ID = 'nyx-classic-toggle-item';
   const SIDEBAR_NEW_POSTS_ID = 'nyx-classic-new-posts-item';
   const JUMP_UNREAD_ID = 'nyx-classic-jump-unread';
   const TABS_RIGHT_ID = 'nyx-classic-tabs-right';
+  const MENUBAR_RIGHT_ID = 'nyx-classic-menubar-right';
   const TOPBAR_USER_ID = 'nyx-classic-topbar-user';
 
   // Complete palette definitions (exact archived dark & greymatter + all live Nyx skins)
@@ -560,14 +567,126 @@
     'dawn',
   ];
 
-  function buildPaletteVarsCSS() {
-    return PALETTE_ORDER.map((id) => {
-      const p = PALETTES[id];
-      const selector =
-        id === 'dark'
-          ? 'html.nyx-classic, html.nyx-classic[data-nyx-palette="dark"]'
-          : `html.nyx-classic[data-nyx-palette="${id}"]`;
-      return `${selector} {
+  const CUSTOM_FIELDS = [
+    { key: 'bg', label: 'Pozadí stránky' },
+    { key: 'surface', label: 'Pozadí příspěvků' },
+    { key: 'panel', label: 'Hlavičky a panely' },
+    { key: 'text', label: 'Text' },
+    { key: 'muted', label: 'Tlumený text' },
+    { key: 'link', label: 'Odkazy a nicky' },
+    { key: 'linkProse', label: 'Odkazy v textu' },
+    { key: 'newColor', label: 'Nové / upozornění' },
+    { key: 'border', label: 'Rámečky' },
+    { key: 'menuBg', label: 'Menu pozadí' },
+    { key: 'menuText', label: 'Menu text' },
+    { key: 'menuActive', label: 'Menu aktivní' },
+    { key: 'menuBorder', label: 'Menu aktivní okraj' },
+  ];
+
+  function normalizeHex(val, fallback) {
+    if (typeof val !== 'string') return fallback;
+    const s = val.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+    if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+      return ('#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toLowerCase();
+    }
+    return fallback;
+  }
+
+  function hexToRgb(hex) {
+    const h = normalizeHex(hex, '#000000').slice(1);
+    return [
+      parseInt(h.slice(0, 2), 16),
+      parseInt(h.slice(2, 4), 16),
+      parseInt(h.slice(4, 6), 16),
+    ];
+  }
+
+  function mixHex(hexA, hexB, weightB) {
+    const [r1, g1, b1] = hexToRgb(hexA);
+    const [r2, g2, b2] = hexToRgb(hexB);
+    const w = Math.max(0, Math.min(1, weightB));
+    const ch = (a, b) => Math.round(a * (1 - w) + b * w).toString(16).padStart(2, '0');
+    return `#${ch(r1, r2)}${ch(g1, g2)}${ch(b1, b2)}`;
+  }
+
+  function isDarkHex(hex) {
+    const [r, g, b] = hexToRgb(hex);
+    return 0.299 * r + 0.587 * g + 0.114 * b < 145;
+  }
+
+  function extractCoreColors(palette) {
+    const p = palette || PALETTES.dark;
+    const core = { scheme: p.scheme === 'light' ? 'light' : 'dark' };
+    CUSTOM_FIELDS.forEach(({ key }) => {
+      core[key] = normalizeHex(p[key], PALETTES.dark[key]);
+    });
+    return core;
+  }
+
+  function deriveFullPalette(coreInput) {
+    const c = extractCoreColors(coreInput);
+    const isDark = c.scheme === 'dark';
+    const notifBadgeBg = isDark ? c.link : c.newColor;
+    const heatTarget = isDark ? mixHex(c.panel, '#8888aa', 0.45) : mixHex(c.panel, '#ffffff', 0.65);
+
+    return {
+      label: 'Custom',
+      group: 'custom',
+      scheme: c.scheme,
+      bg: c.bg,
+      surface: c.surface,
+      panel: c.panel,
+      panelHover: mixHex(c.panel, isDark ? '#ffffff' : '#000000', 0.06),
+      hover: mixHex(c.surface, isDark ? '#ffffff' : '#000000', 0.04),
+      text: c.text,
+      muted: c.muted,
+      link: c.link,
+      linkProse: c.linkProse,
+      newColor: c.newColor,
+      newText: isDarkHex(c.newColor) ? '#ffffff' : '#111111',
+      positive: isDark ? '#0e7e17' : '#146c43',
+      negative: c.newColor,
+      border: c.border,
+      borderSoft: mixHex(c.border, c.bg, 0.45),
+      rowDivider: mixHex(c.surface, isDark ? '#000000' : c.border, 0.35),
+      sep: mixHex(c.link, c.surface, 0.55),
+      menuBg: c.menuBg,
+      menuText: c.menuText,
+      menuActive: c.menuActive,
+      menuBorder: c.menuBorder,
+      blockHdBg: c.panel,
+      blockHdText: c.muted,
+      inputBg: mixHex(c.surface, '#ffffff', isDark ? 0.1 : 0.55),
+      inputFocus: mixHex(c.surface, '#ffffff', isDark ? 0.15 : 0.85),
+      inputBorder: mixHex(c.border, c.text, 0.15),
+      btnTop: mixHex(c.panel, '#ffffff', isDark ? 0.14 : 0.45),
+      btnBot: mixHex(c.panel, isDark ? '#ffffff' : '#000000', isDark ? 0.05 : 0.04),
+      btnTopHover: mixHex(c.panel, '#ffffff', isDark ? 0.2 : 0.65),
+      btnBotHover: mixHex(c.panel, '#ffffff', isDark ? 0.09 : 0.15),
+      btnBorder: mixHex(c.border, c.text, 0.15),
+      btnText: c.text,
+      btnActiveText: isDark ? '#ffffff' : '#000000',
+      notifBadgeBg,
+      notifBadgeText: isDarkHex(notifBadgeBg) ? '#ffffff' : '#000000',
+      heat: [
+        mixHex(c.panel, heatTarget, 0.2),
+        mixHex(c.panel, heatTarget, 0.4),
+        mixHex(c.panel, heatTarget, 0.6),
+        mixHex(c.panel, heatTarget, 0.8),
+        heatTarget,
+      ],
+      selectedHd: mixHex(c.panel, c.menuActive, 0.5),
+      selectedBg: mixHex(c.surface, c.border, 0.4),
+      reminderHd: mixHex(c.panel, isDark ? '#ffffff' : '#fff8dc', 0.18),
+      reminderBg: mixHex(c.surface, isDark ? '#ffffff' : '#fff8dc', 0.14),
+      repliedHd: mixHex(c.panel, c.link, 0.08),
+      repliedBg: mixHex(c.surface, c.panel, 0.45),
+    };
+  }
+
+  function formatPaletteRule(selector, p) {
+    return `${selector} {
   color-scheme: ${p.scheme} !important;
   --nyx-bg: ${p.bg};
   --nyx-surface: ${p.surface};
@@ -655,6 +774,15 @@
   --color-thumb-up-soft: transparent;
   --color-mobile-surface: ${p.surface};
 }`;
+  }
+
+  function buildPaletteVarsCSS() {
+    return PALETTE_ORDER.map((id) => {
+      const selector =
+        id === 'dark'
+          ? 'html.nyx-classic, html.nyx-classic[data-nyx-palette="dark"]'
+          : `html.nyx-classic[data-nyx-palette="${id}"]`;
+      return formatPaletteRule(selector, PALETTES[id]);
     }).join('\n\n');
   }
 
@@ -1020,10 +1148,159 @@ html.nyx-classic .post-avatar .avatar {
     border-color: var(--nyx-menu-border) !important;
     color: var(--nyx-new-text) !important;
   }
+
+  /* ========================================================================
+     3b. Top-Menu Variant (menu vlevo = OFF → html.nyx-classic.nyx-menu-top)
+     Links from left; on right: [global search] [0/xxx online] [user menu]
+     ======================================================================== */
+  html.nyx-classic.${MENU_TOP_CLASS} {
+    --menubar-h: 26px;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body {
+    padding-left: 0 !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar {
+    position: sticky !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 26px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    padding: 0 4px !important;
+    overflow: visible !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--nyx-border-soft) !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > .menubar-item {
+    display: flex !important;
+    align-items: center !important;
+    width: auto !important;
+    text-align: left !important;
+    margin-right: 1px !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > .menubar-item.menubar-more {
+    display: none !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > .menubar-item > a,
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > .menubar-item > button {
+    width: auto !important;
+    padding: 3px 6px !important;
+    text-align: left !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > .menubar-spacer {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    min-width: 8px !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > #${SIDEBAR_NEW_POSTS_ID} {
+    padding: 0 4px 0 0 !important;
+    width: auto !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > #${SIDEBAR_NEW_POSTS_ID}.is-visible {
+    display: flex !important;
+    align-items: center !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > #${SIDEBAR_NEW_POSTS_ID} > button {
+    width: auto !important;
+    padding: 2px 6px !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > #${MENUBAR_RIGHT_ID} {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex: 0 1 auto !important;
+    margin-right: 4px !important;
+    min-width: 0 !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} #${MENUBAR_RIGHT_ID} .topbar-search {
+    position: relative !important;
+    margin: 0 !important;
+    flex: 0 1 200px !important;
+    width: 200px !important;
+    max-width: 240px !important;
+    min-width: 90px !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} #${MENUBAR_RIGHT_ID} .topbar-search .form-control {
+    height: 20px !important;
+    padding: 1px 5px !important;
+    font-size: 11px !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} #${MENUBAR_RIGHT_ID} .topbar-end {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex: none !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} #${MENUBAR_RIGHT_ID} .topbar-friends .dropdown-toggle {
+    color: var(--nyx-menu-text) !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    padding: 2px 5px !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} #${MENUBAR_RIGHT_ID} .dropdown {
+    position: relative !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} #${MENUBAR_RIGHT_ID} .dropdown-menu {
+    position: absolute !important;
+    top: 100% !important;
+    right: 0 !important;
+    left: auto !important;
+    z-index: 1005 !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar .menubar-account {
+    width: auto !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar .menubar-account > .dropdown-toggle {
+    width: auto !important;
+    padding: 2px 6px !important;
+    gap: 4px !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar .menubar-account > .dropdown-menu {
+    position: fixed !important;
+    top: 26px !important;
+    right: 4px !important;
+    left: auto !important;
+    bottom: auto !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > .menubar-guest {
+    flex-direction: row !important;
+    padding: 2px 0 !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > .menubar-guest > .btn {
+    width: auto !important;
+    padding: 2px 6px !important;
+  }
 }
 
-/* Always hide sidebar +X outside classic desktop mode */
-#${SIDEBAR_NEW_POSTS_ID} {
+/* Always hide sidebar +X & menubar-right holder outside their active modes */
+#${SIDEBAR_NEW_POSTS_ID},
+#${MENUBAR_RIGHT_ID} {
   display: none;
 }
 
@@ -1045,8 +1322,12 @@ html.nyx-classic .page > .topbar:has(> .topbar-end) {
   border-radius: 0 !important;
 }
 
-/* Collapse empty topbar when search + online counter are merged into sledované/historie tabs */
-html.nyx-classic body:not(.ws-lost) .page > .topbar.nyx-topbar-merged:not(:has(.topbar-mail:not(:empty))) {
+html.nyx-classic.${MENU_TOP_CLASS} .page > .topbar {
+  justify-content: flex-start !important;
+}
+
+/* Collapse empty topbar when search + online counter are merged elsewhere */
+html.nyx-classic body:not(.ws-lost) .page > .topbar.nyx-topbar-merged:not(:has(.topbar-mail:not(:empty))):not(:has(#${TOPBAR_USER_ID})) {
   display: none !important;
 }
 
@@ -2188,7 +2469,7 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
   display: block;
 }
 
-#${PALETTE_MENU_ID} .nyx-palette-group {
+.nyx-palette-list .nyx-palette-group {
   padding: 4px 10px 2px 10px;
   font-size: 10px;
   font-weight: 700;
@@ -2197,11 +2478,11 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
   color: var(--color-text-muted);
 }
 
-#${PALETTE_MENU_ID} .nyx-palette-group + .nyx-palette-opt {
+.nyx-palette-list .nyx-palette-group + .nyx-palette-opt {
   margin-top: 1px;
 }
 
-#${PALETTE_MENU_ID} .nyx-palette-opt {
+.nyx-palette-list .nyx-palette-opt {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -2217,34 +2498,121 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
   cursor: pointer;
 }
 
-#${PALETTE_MENU_ID} .nyx-palette-opt:hover {
+.nyx-palette-list .nyx-palette-opt:hover {
   background: var(--color-hover, rgba(255, 255, 255, 0.08));
 }
 
-#${PALETTE_MENU_ID} .nyx-palette-opt.is-active {
+.nyx-palette-list .nyx-palette-opt.is-active {
   font-weight: 700;
   color: var(--color-link);
 }
 
-#${PALETTE_MENU_ID} .nyx-palette-check {
+.nyx-palette-list .nyx-palette-check {
   width: 12px;
   flex: none;
   text-align: center;
   font-size: 11px;
 }
 
-#${PALETTE_MENU_ID} .nyx-palette-swatches {
+.nyx-palette-list .nyx-palette-swatches {
   display: inline-flex;
+  align-items: center;
   gap: 2px;
   margin-left: auto;
   flex: none;
 }
 
-#${PALETTE_MENU_ID} .nyx-palette-swatch {
+.nyx-palette-list .nyx-palette-swatch {
   width: 10px;
   height: 10px;
   border: 1px solid rgba(128, 128, 128, 0.45);
   box-sizing: border-box;
+}
+
+/* Custom palette row: pencil button immediately before clickable swatches */
+.nyx-palette-list .nyx-palette-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0 10px 0 0;
+}
+
+.nyx-palette-list .nyx-palette-custom-row .nyx-palette-custom-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 4px 4px 10px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nyx-palette-list .nyx-palette-edit-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 3px 2px 3px 5px;
+  background: transparent;
+  border: 0;
+  color: var(--color-icon-muted);
+  cursor: pointer;
+}
+
+.nyx-palette-list .nyx-palette-edit-trigger:hover {
+  color: var(--color-link);
+}
+
+.nyx-palette-list .nyx-palette-edit-trigger .icon-entypo {
+  font-size: 11px;
+  line-height: 1;
+}
+
+.nyx-palette-list .nyx-palette-edit-trigger .nyx-palette-swatches {
+  margin-left: 0;
+}
+
+/* Menu vlevo toggle row in usermenu */
+#${MENU_POS_BTN_ID} .nyx-menu-pos-state {
+  margin-left: auto;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 700;
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+  color: var(--color-text-muted);
+}
+
+#${MENU_POS_BTN_ID}[aria-checked="true"] .nyx-menu-pos-state {
+  color: var(--color-link);
+  border-color: var(--color-link);
+}
+
+#${TOGGLE_GUEST_ID} .nyx-palette-list > #${MENU_POS_BTN_ID} {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 6px 10px 4px 10px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+#${TOGGLE_GUEST_ID} .nyx-palette-list > #${MENU_POS_BTN_ID}:hover {
+  background: var(--color-hover, rgba(255, 255, 255, 0.08));
 }
 
 /* Guest fallback palette dropdown in menubar */
@@ -2253,13 +2621,22 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
 }
 
 #${TOGGLE_GUEST_ID} .nyx-palette-list {
+  display: none;
   position: fixed;
   top: 38px;
   right: 8px;
-  width: 220px;
+  width: 225px;
   z-index: 1005;
+  padding: 4px 0;
+  max-height: 320px;
+  overflow-y: auto;
   background: var(--color-surface);
+  border: 1px solid var(--color-border);
   box-shadow: var(--shadow-pop);
+}
+
+#${TOGGLE_GUEST_ID}.is-open .nyx-palette-list {
+  display: block;
 }
 
 html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
@@ -2267,6 +2644,141 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
   right: auto;
   left: 82px;
   bottom: 6px;
+}
+
+html.nyx-classic.${MENU_TOP_CLASS} #${TOGGLE_GUEST_ID} .nyx-palette-list {
+  top: 28px;
+  right: 6px;
+  left: auto;
+  bottom: auto;
+}
+
+/* ==========================================================================
+   14. Custom Palette Editor Dialog
+   ========================================================================== */
+#${CUSTOM_DIALOG_ID} {
+  padding: 0;
+  width: 520px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  background: var(--color-surface, #151515);
+  color: var(--color-text, #cccccc);
+  border: 1px solid var(--color-border, #333333);
+  border-radius: var(--r-lg, 0px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+  font-family: var(--font-sans, Verdana, Arial, sans-serif);
+  font-size: 12px;
+}
+
+#${CUSTOM_DIALOG_ID}::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+#${CUSTOM_DIALOG_ID} .nyx-cd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--color-panel, #232526);
+  border-bottom: 1px solid var(--color-border, #333333);
+  font-weight: 700;
+}
+
+#${CUSTOM_DIALOG_ID} .nyx-cd-close {
+  background: transparent;
+  border: 0;
+  color: var(--color-text-muted, #999999);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+#${CUSTOM_DIALOG_ID} .nyx-cd-close:hover {
+  color: var(--color-text, #ffffff);
+}
+
+#${CUSTOM_DIALOG_ID} .nyx-cd-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-border-soft, #222222);
+  font-size: 11px;
+}
+
+#${CUSTOM_DIALOG_ID} .nyx-cd-toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#${CUSTOM_DIALOG_ID} .nyx-cd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding: 10px 12px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+@media (max-width: 520px) {
+  #${CUSTOM_DIALOG_ID} .nyx-cd-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+#${CUSTOM_DIALOG_ID} .nyx-cd-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+#${CUSTOM_DIALOG_ID} .nyx-cd-field-label {
+  font-size: 11px;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#${CUSTOM_DIALOG_ID} .nyx-cd-inputs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+#${CUSTOM_DIALOG_ID} input[type="color"] {
+  width: 24px;
+  height: 22px;
+  padding: 1px;
+  border: 1px solid var(--color-border);
+  background: transparent;
+  cursor: pointer;
+}
+
+#${CUSTOM_DIALOG_ID} .nyx-cd-hex {
+  width: 68px;
+  height: 22px;
+  padding: 1px 4px;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  box-sizing: border-box;
+}
+
+#${CUSTOM_DIALOG_ID} .nyx-cd-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--color-panel, #232526);
+  border-top: 1px solid var(--color-border, #333333);
 }
 `;
 
@@ -2276,11 +2788,42 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
   let firstPostObserver = null;
   let observedFirstPost = null;
 
+  function isPresetPalette(id) {
+    return !!id && Object.prototype.hasOwnProperty.call(PALETTES, id);
+  }
+
+  function isValidPalette(id) {
+    return id === 'off' || id === 'custom' || isPresetPalette(id);
+  }
+
+  function getSavedCustomCore() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_PALETTE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return null;
+      return extractCoreColors(parsed);
+    } catch {
+      return null;
+    }
+  }
+
+  function saveCustomCore(core) {
+    const clean = extractCoreColors(core);
+    try {
+      localStorage.setItem(CUSTOM_PALETTE_KEY, JSON.stringify(clean));
+    } catch {
+      // ignore storage errors
+    }
+    return clean;
+  }
+
   function getActivePalette() {
     try {
       const saved = localStorage.getItem(PALETTE_KEY);
       if (saved === 'off') return 'off';
-      if (saved && Object.prototype.hasOwnProperty.call(PALETTES, saved)) return saved;
+      if (saved === 'custom') return 'custom';
+      if (isPresetPalette(saved)) return saved;
       // Backward compatibility with v1.0–v1.4 nyx_classic_mode
       return localStorage.getItem(STORAGE_KEY) === '1' ? 'dark' : 'off';
     } catch {
@@ -2291,28 +2834,42 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
   function getLastPalette() {
     try {
       const last = localStorage.getItem(LAST_PALETTE_KEY);
-      if (last && Object.prototype.hasOwnProperty.call(PALETTES, last)) return last;
+      if (last === 'custom' || isPresetPalette(last)) return last;
     } catch {
       // ignore
     }
     return 'dark';
   }
 
-  function setActivePalette(paletteId) {
-    const valid =
-      paletteId === 'off' || Object.prototype.hasOwnProperty.call(PALETTES, paletteId)
-        ? paletteId
-        : 'off';
+  function getMenuLeft() {
     try {
-      localStorage.setItem(PALETTE_KEY, valid);
-      localStorage.setItem(STORAGE_KEY, valid === 'off' ? '0' : '1');
-      if (valid !== 'off') {
-        localStorage.setItem(LAST_PALETTE_KEY, valid);
-      }
+      const val = localStorage.getItem(MENU_LEFT_KEY);
+      return val === null ? true : val !== '0';
     } catch {
-      // ignore storage errors
+      return true;
     }
-    applyPalette(valid);
+  }
+
+  function setMenuLeft(isLeft) {
+    try {
+      localStorage.setItem(MENU_LEFT_KEY, isLeft ? '1' : '0');
+    } catch {
+      // ignore
+    }
+    applyMenuPosition(isLeft);
+  }
+
+  function getSourcePaletteForCustom() {
+    const active = getActivePalette();
+    if (isPresetPalette(active)) return PALETTES[active];
+    const last = getLastPalette();
+    if (isPresetPalette(last)) return PALETTES[last];
+    return PALETTES.dark;
+  }
+
+  function getCustomPalette(overrideCore) {
+    const core = overrideCore || getSavedCustomCore() || extractCoreColors(getSourcePaletteForCustom());
+    return deriveFullPalette(core);
   }
 
   function ensureStyleElement() {
@@ -2326,23 +2883,81 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
     return style;
   }
 
+  function syncCustomPaletteStyle(overrideCore) {
+    let style = document.getElementById(CUSTOM_STYLE_ID);
+    const palette = getCustomPalette(overrideCore);
+    const css = formatPaletteRule('html.nyx-classic[data-nyx-palette="custom"]', palette);
+    if (!style) {
+      style = document.createElement('style');
+      style.id = CUSTOM_STYLE_ID;
+      const base = ensureStyleElement();
+      if (base && base.parentNode) {
+        base.insertAdjacentElement('afterend', style);
+      } else {
+        (document.head || document.documentElement).appendChild(style);
+      }
+    }
+    if (style.textContent !== css) {
+      style.textContent = css;
+    }
+    return palette;
+  }
+
+  function setActivePalette(paletteId) {
+    const valid = isValidPalette(paletteId) ? paletteId : 'off';
+    try {
+      localStorage.setItem(PALETTE_KEY, valid);
+      localStorage.setItem(STORAGE_KEY, valid === 'off' ? '0' : '1');
+      if (valid !== 'off') {
+        localStorage.setItem(LAST_PALETTE_KEY, valid);
+      }
+    } catch {
+      // ignore storage errors
+    }
+    applyPalette(valid);
+  }
+
+  function updateCustomSwatchesUI(overrideCore) {
+    const p = getCustomPalette(overrideCore);
+    document.querySelectorAll('.nyx-palette-custom-row .nyx-palette-swatches').forEach((wrap) => {
+      const swatches = wrap.querySelectorAll('.nyx-palette-swatch');
+      const colors = [p.bg, p.menuBg, p.link];
+      swatches.forEach((el, idx) => {
+        if (colors[idx]) el.style.background = colors[idx];
+      });
+    });
+  }
+
+  function updateMenuPositionUI(isLeft) {
+    const btn = document.getElementById(MENU_POS_BTN_ID);
+    if (!btn) return;
+    btn.setAttribute('aria-checked', String(isLeft));
+    const state = btn.querySelector('.nyx-menu-pos-state');
+    if (state) state.textContent = isLeft ? 'ZAP' : 'VYP';
+  }
+
   function updatePaletteMenuUI(paletteId) {
     const isClassic = paletteId !== 'off';
-    const p = isClassic ? PALETTES[paletteId] : null;
+    const labelText =
+      paletteId === 'custom'
+        ? 'Custom'
+        : isPresetPalette(paletteId)
+          ? PALETTES[paletteId].label
+          : null;
 
     const trigger = document.getElementById(TOGGLE_BTN_ID);
     if (trigger) {
       const label = trigger.querySelector('.nyx-toggle-label');
       const current = trigger.querySelector('.nyx-palette-current');
       if (label) label.textContent = 'classic styl';
-      if (current) current.textContent = p ? p.label : 'vypnuto';
+      if (current) current.textContent = labelText || 'vypnuto';
       trigger.title = 'Vybrat klasické téma / přepnout na nový Nyx (Alt+Shift+N)';
     }
 
     const guestBtn = document.querySelector(`#${TOGGLE_GUEST_ID} > button`);
     if (guestBtn) {
       const b = guestBtn.querySelector('b');
-      if (b) b.textContent = p ? p.label.toLowerCase() : 'classic';
+      if (b) b.textContent = labelText ? labelText.toLowerCase() : 'classic';
     }
 
     document.querySelectorAll('.nyx-palette-opt').forEach((opt) => {
@@ -2352,9 +2967,13 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
       const check = opt.querySelector('.nyx-palette-check');
       if (check) check.textContent = active ? '✓' : '';
     });
+
+    updateCustomSwatchesUI();
+    updateMenuPositionUI(getMenuLeft());
+    void isClassic;
   }
 
-  // Ensure full username fits on 1 line in the left sidebar (shrinks font if needed)
+  // Ensure full username fits on 1 line in the vertical left sidebar (shrinks font if needed)
   function fitAccountUsername() {
     const toggle = document.querySelector('body > .menubar .menubar-account > .dropdown-toggle');
     if (!toggle) return;
@@ -2365,6 +2984,7 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
     toggle.style.gap = '';
 
     if (!document.documentElement.classList.contains(ROOT_CLASS)) return;
+    if (document.documentElement.classList.contains(MENU_TOP_CLASS)) return;
     if (window.innerWidth < 640) return;
 
     let size = 11;
@@ -2377,10 +2997,27 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
     }
   }
 
+  function applyMenuPosition(isLeft) {
+    const enabled = document.documentElement.classList.contains(ROOT_CLASS);
+    document.documentElement.classList.toggle(MENU_TOP_CLASS, enabled && !isLeft);
+    updateMenuPositionUI(isLeft);
+    if (document.body) {
+      requestAnimationFrame(() => {
+        fitAccountUsername();
+        syncTopbarLayout();
+        syncSidebarNewPosts();
+      });
+    }
+  }
+
   function applyPalette(paletteId) {
     ensureStyleElement();
-    const enabled = paletteId !== 'off' && Object.prototype.hasOwnProperty.call(PALETTES, paletteId);
+    if (paletteId === 'custom' || getSavedCustomCore()) {
+      syncCustomPaletteStyle();
+    }
+    const enabled = paletteId !== 'off' && isValidPalette(paletteId);
     document.documentElement.classList.toggle(ROOT_CLASS, enabled);
+    document.documentElement.classList.toggle(MENU_TOP_CLASS, enabled && !getMenuLeft());
     if (enabled) {
       document.documentElement.dataset.nyxPalette = paletteId;
     } else {
@@ -2417,6 +3054,183 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
     setActivePalette(current === 'off' ? getLastPalette() : 'off');
   }
 
+  function selectCustomPalette() {
+    const existing = getSavedCustomCore();
+    if (!existing) {
+      // First time switching to custom: copy colors from previous palette and open editor dialog
+      const initialCore = extractCoreColors(getSourcePaletteForCustom());
+      closeAccountDropdown();
+      openCustomPaletteDialog(initialCore, true);
+      return;
+    }
+    closeAccountDropdown();
+    setActivePalette('custom');
+  }
+
+  function openCustomPaletteDialog(seedCore, isFirstSetup = false) {
+    const existingDialog = document.getElementById(CUSTOM_DIALOG_ID);
+    if (existingDialog) existingDialog.remove();
+
+    const prevPaletteId = getActivePalette();
+    const prevSavedCustom = getSavedCustomCore();
+    let draft = extractCoreColors(
+      seedCore || prevSavedCustom || getSourcePaletteForCustom()
+    );
+
+    // Live-preview custom palette while editing
+    syncCustomPaletteStyle(draft);
+    document.documentElement.classList.add(ROOT_CLASS);
+    document.documentElement.classList.toggle(MENU_TOP_CLASS, !getMenuLeft());
+    document.documentElement.dataset.nyxPalette = 'custom';
+    updateCustomSwatchesUI(draft);
+
+    const dialog = document.createElement('dialog');
+    dialog.id = CUSTOM_DIALOG_ID;
+
+    const presetOptions = PALETTE_ORDER.map(
+      (id) => `<option value="${id}">${PALETTES[id].label}</option>`
+    ).join('');
+
+    const fieldsHtml = CUSTOM_FIELDS.map(
+      ({ key, label }) => `
+        <div class="nyx-cd-field">
+          <span class="nyx-cd-field-label" title="${label}">${label}</span>
+          <span class="nyx-cd-inputs">
+            <input type="color" data-field="${key}" value="${draft[key]}" aria-label="${label}" />
+            <input type="text" class="form-control nyx-cd-hex" data-hex="${key}" value="${draft[key]}" maxlength="7" spellcheck="false" />
+          </span>
+        </div>`
+    ).join('');
+
+    dialog.innerHTML = `
+      <div class="nyx-cd-head">
+        <span>Vlastní barvy (Custom paleta)</span>
+        <button type="button" class="nyx-cd-close" aria-label="Zavřít">&times;</button>
+      </div>
+      <div class="nyx-cd-toolbar">
+        <label>
+          <span>Režim:</span>
+          <select class="form-control" data-scheme>
+            <option value="dark"${draft.scheme === 'dark' ? ' selected' : ''}>Tmavý</option>
+            <option value="light"${draft.scheme === 'light' ? ' selected' : ''}>Světlý</option>
+          </select>
+        </label>
+        <label>
+          <span>Zkopírovat z:</span>
+          <select class="form-control" data-copy-preset>
+            <option value="">— vybrat paletu —</option>
+            ${presetOptions}
+          </select>
+        </label>
+      </div>
+      <div class="nyx-cd-grid">${fieldsHtml}</div>
+      <div class="nyx-cd-foot">
+        <button type="button" class="btn" data-cancel>Zrušit</button>
+        <button type="button" class="btn btn-primary" data-save>Uložit</button>
+      </div>
+    `;
+
+    let saved = false;
+
+    const applyLiveDraft = () => {
+      syncCustomPaletteStyle(draft);
+      updateCustomSwatchesUI(draft);
+    };
+
+    const syncInputsFromDraft = () => {
+      const schemeSel = dialog.querySelector('[data-scheme]');
+      if (schemeSel) schemeSel.value = draft.scheme;
+      CUSTOM_FIELDS.forEach(({ key }) => {
+        const picker = dialog.querySelector(`input[data-field="${key}"]`);
+        const hex = dialog.querySelector(`input[data-hex="${key}"]`);
+        if (picker) picker.value = draft[key];
+        if (hex) hex.value = draft[key];
+      });
+    };
+
+    const revertAndClose = () => {
+      if (!saved) {
+        if (prevSavedCustom) {
+          syncCustomPaletteStyle(prevSavedCustom);
+        } else {
+          const st = document.getElementById(CUSTOM_STYLE_ID);
+          if (st) st.remove();
+        }
+        applyPalette(prevPaletteId);
+      }
+      if (dialog.open) dialog.close();
+      dialog.remove();
+    };
+
+    dialog.addEventListener('input', (e) => {
+      const t = e.target;
+      if (!(t instanceof HTMLElement)) return;
+      if (t.matches('input[data-field]')) {
+        const key = t.dataset.field;
+        const val = normalizeHex(t.value, draft[key]);
+        draft[key] = val;
+        const hexInput = dialog.querySelector(`input[data-hex="${key}"]`);
+        if (hexInput && hexInput.value.toLowerCase() !== val) hexInput.value = val;
+        applyLiveDraft();
+      } else if (t.matches('input[data-hex]')) {
+        const key = t.dataset.hex;
+        const cleaned = normalizeHex(t.value, null);
+        if (cleaned) {
+          draft[key] = cleaned;
+          const picker = dialog.querySelector(`input[data-field="${key}"]`);
+          if (picker) picker.value = cleaned;
+          applyLiveDraft();
+        }
+      }
+    });
+
+    dialog.addEventListener('change', (e) => {
+      const t = e.target;
+      if (!(t instanceof HTMLElement)) return;
+      if (t.matches('[data-scheme]')) {
+        draft.scheme = t.value === 'light' ? 'light' : 'dark';
+        applyLiveDraft();
+      } else if (t.matches('[data-copy-preset]')) {
+        const presetId = t.value;
+        if (isPresetPalette(presetId)) {
+          draft = extractCoreColors(PALETTES[presetId]);
+          syncInputsFromDraft();
+          applyLiveDraft();
+        }
+        t.value = '';
+      }
+    });
+
+    dialog.querySelector('.nyx-cd-close').addEventListener('click', revertAndClose);
+    dialog.querySelector('[data-cancel]').addEventListener('click', revertAndClose);
+    dialog.querySelector('[data-save]').addEventListener('click', () => {
+      saved = true;
+      saveCustomCore(draft);
+      syncCustomPaletteStyle(draft);
+      setActivePalette('custom');
+      if (dialog.open) dialog.close();
+      dialog.remove();
+    });
+
+    dialog.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      revertAndClose();
+    });
+
+    // Clicking backdrop closes & reverts
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) revertAndClose();
+    });
+
+    document.body.appendChild(dialog);
+    if (typeof dialog.showModal === 'function') {
+      dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
+    void isFirstSetup;
+  }
+
   function buildPaletteListElement() {
     const list = document.createElement('div');
     list.className = 'nyx-palette-list';
@@ -2448,6 +3262,46 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
       return opt;
     };
 
+    const makeCustomOption = () => {
+      const row = document.createElement('div');
+      row.className = 'nyx-palette-opt nyx-palette-custom-row';
+      row.dataset.palette = 'custom';
+      row.setAttribute('role', 'menuitemradio');
+
+      const selectBtn = document.createElement('button');
+      selectBtn.type = 'button';
+      selectBtn.className = 'nyx-palette-custom-select';
+      selectBtn.innerHTML =
+        '<span class="nyx-palette-check" aria-hidden="true"></span>' +
+        '<span>Custom</span>';
+      selectBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectCustomPalette();
+      });
+
+      const p = getCustomPalette();
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'nyx-palette-edit-trigger';
+      editBtn.title = 'Upravit vlastní barvy';
+      editBtn.innerHTML =
+        '<span class="icon-entypo icon-pencil" aria-hidden="true"></span>' +
+        `<span class="nyx-palette-swatches">` +
+        `<span class="nyx-palette-swatch" style="background:${p.bg}"></span>` +
+        `<span class="nyx-palette-swatch" style="background:${p.menuBg}"></span>` +
+        `<span class="nyx-palette-swatch" style="background:${p.link}"></span>` +
+        `</span>`;
+      editBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeAccountDropdown();
+        openCustomPaletteDialog(getSavedCustomCore() || extractCoreColors(getSourcePaletteForCustom()));
+      });
+
+      row.appendChild(selectBtn);
+      row.appendChild(editBtn);
+      return row;
+    };
+
     const makeGroup = (title) => {
       const g = document.createElement('div');
       g.className = 'nyx-palette-group';
@@ -2472,10 +3326,32 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
       list.appendChild(makeOption(id, p.label, [p.bg, p.menuBg, p.link]));
     });
 
+    // 4. Custom palette row (pencil + clickable swatches on same line)
+    list.appendChild(makeGroup('Vlastní'));
+    list.appendChild(makeCustomOption());
+
     return list;
   }
 
-  // Place palette dropdown inside usermenu between "nastavení" and "soubory" with icon
+  function buildMenuPositionButton() {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = MENU_POS_BTN_ID;
+    btn.className = 'dropdown-item';
+    btn.setAttribute('role', 'menuitemcheckbox');
+    btn.title = 'Přepnout polohu menu v klasickém režimu (vlevo / nahoře)';
+    btn.innerHTML =
+      '<span class="icon-entypo icon-list" aria-hidden="true"></span>' +
+      '<span>menu vlevo</span>' +
+      '<span class="nyx-menu-pos-state"></span>';
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMenuLeft(!getMenuLeft());
+    });
+    return btn;
+  }
+
+  // Place palette dropdown + "menu vlevo" toggle inside usermenu between "nastavení" and "soubory"
   function injectPaletteDropdown() {
     if (document.getElementById(PALETTE_MENU_ID) || document.getElementById(TOGGLE_GUEST_ID)) {
       return;
@@ -2506,6 +3382,8 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
       wrap.appendChild(trigger);
       wrap.appendChild(buildPaletteListElement());
 
+      const menuPosBtn = buildMenuPositionButton();
+
       const items = Array.from(dropdownMenu.querySelectorAll('a.dropdown-item, button.dropdown-item'));
       const settingsItem = items.find(
         (el) =>
@@ -2520,10 +3398,13 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
 
       if (settingsItem && settingsItem.parentNode === dropdownMenu) {
         settingsItem.insertAdjacentElement('afterend', wrap);
+        wrap.insertAdjacentElement('afterend', menuPosBtn);
       } else if (filesItem && filesItem.parentNode === dropdownMenu) {
         filesItem.insertAdjacentElement('beforebegin', wrap);
+        filesItem.insertAdjacentElement('beforebegin', menuPosBtn);
       } else {
         dropdownMenu.appendChild(wrap);
+        dropdownMenu.appendChild(menuPosBtn);
       }
 
       updatePaletteMenuUI(getActivePalette());
@@ -2548,8 +3429,12 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
       btn.setAttribute('aria-expanded', String(open));
     });
 
+    const list = buildPaletteListElement();
+    const posBtn = buildMenuPositionButton();
+    list.appendChild(posBtn);
+
     li.appendChild(btn);
-    li.appendChild(buildPaletteListElement());
+    li.appendChild(list);
 
     document.addEventListener('click', (e) => {
       if (!li.contains(e.target)) {
@@ -2568,7 +3453,15 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
     updatePaletteMenuUI(getActivePalette());
   }
 
-  // Sidebar +X indicator above usermenu when first post is not visible
+  function getScrollTopOffset() {
+    const isTopBar =
+      document.documentElement.classList.contains(ROOT_CLASS) &&
+      document.documentElement.classList.contains(MENU_TOP_CLASS) &&
+      window.innerWidth >= 640;
+    return isTopBar ? 32 : 8;
+  }
+
+  // Sidebar / topbar +X indicator when first post is not visible
   function ensureSidebarNewPostsItem() {
     let li = document.getElementById(SIDEBAR_NEW_POSTS_ID);
     if (li) return li;
@@ -2592,9 +3485,12 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
 
     li.appendChild(btn);
 
+    const menubarRight = document.getElementById(MENUBAR_RIGHT_ID);
     const accountItem = menubar.querySelector('.menubar-item:has(.menubar-account)');
     const guestItem = menubar.querySelector('.menubar-guest');
-    if (accountItem) {
+    if (menubarRight) {
+      menubar.insertBefore(li, menubarRight);
+    } else if (accountItem) {
       menubar.insertBefore(li, accountItem);
     } else if (guestItem) {
       menubar.insertBefore(li, guestItem);
@@ -2623,7 +3519,7 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
             document.querySelector('.posts-container > .post');
           if (!target) return;
           const rect = target.getBoundingClientRect();
-          const top = Math.max(0, window.scrollY + rect.top - 6);
+          const top = Math.max(0, window.scrollY + rect.top - getScrollTopOffset());
           window.scrollTo({ top, behavior: 'smooth' });
         } else if (action.mode === 'preserve') {
           window.scrollTo({ top: action.scrollY, behavior: 'instant' });
@@ -2792,20 +3688,55 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
     const topbar = document.querySelector('.page > .topbar');
     if (!topbar) return;
 
+    const menubar = document.querySelector('body > menu.menubar');
     const tabs = document.querySelector('.page > menu.tabs');
     const isClassicDesktop =
       document.documentElement.classList.contains(ROOT_CLASS) && window.innerWidth >= 640;
-    const shouldMergeIntoTabs = isClassicDesktop && !!tabs && isBookmarksListPage();
+    const isMenuTop = isClassicDesktop && document.documentElement.classList.contains(MENU_TOP_CLASS);
+    const shouldMergeIntoMenubar = isMenuTop && !!menubar;
+    const shouldMergeIntoTabs = isClassicDesktop && !isMenuTop && !!tabs && isBookmarksListPage();
 
     const search =
       topbar.querySelector(':scope > .topbar-search') ||
-      document.querySelector(`#${TABS_RIGHT_ID} > .topbar-search`);
+      document.querySelector(`#${TABS_RIGHT_ID} > .topbar-search`) ||
+      document.querySelector(`#${MENUBAR_RIGHT_ID} > .topbar-search`);
     const end =
       topbar.querySelector(':scope > .topbar-end') ||
-      document.querySelector(`#${TABS_RIGHT_ID} > .topbar-end`);
+      document.querySelector(`#${TABS_RIGHT_ID} > .topbar-end`) ||
+      document.querySelector(`#${MENUBAR_RIGHT_ID} > .topbar-end`);
 
-    if (shouldMergeIntoTabs) {
-      let holder = document.getElementById(TABS_RIGHT_ID);
+    const tabsHolder = document.getElementById(TABS_RIGHT_ID);
+    const menubarHolder = document.getElementById(MENUBAR_RIGHT_ID);
+
+    if (shouldMergeIntoMenubar) {
+      let holder = menubarHolder;
+      if (!holder) {
+        holder = document.createElement('li');
+        holder.id = MENUBAR_RIGHT_ID;
+        const accountItem = menubar.querySelector('.menubar-item:has(.menubar-account)');
+        const guestItem = menubar.querySelector('.menubar-guest');
+        if (accountItem) {
+          menubar.insertBefore(holder, accountItem);
+        } else if (guestItem) {
+          menubar.insertBefore(holder, guestItem);
+        } else {
+          menubar.appendChild(holder);
+        }
+      }
+      // Order on right of top menubar: [global search] [0/xxx online] [user menu]
+      if (search && search.parentElement !== holder) holder.appendChild(search);
+      if (end && end.parentElement !== holder) holder.appendChild(end);
+      if (tabsHolder) tabsHolder.remove();
+      topbar.classList.add('nyx-topbar-merged');
+
+      if (document.body && document.body.classList.contains('l-discussion')) {
+        ensureTopbarUserInfo(topbar);
+      } else {
+        const existingInfo = document.getElementById(TOPBAR_USER_ID);
+        if (existingInfo) existingInfo.remove();
+      }
+    } else if (shouldMergeIntoTabs) {
+      let holder = tabsHolder;
       if (!holder) {
         holder = document.createElement('li');
         holder.id = TABS_RIGHT_ID;
@@ -2813,15 +3744,16 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
       }
       if (search && search.parentElement !== holder) holder.appendChild(search);
       if (end && end.parentElement !== holder) holder.appendChild(end);
+      if (menubarHolder) menubarHolder.remove();
       topbar.classList.add('nyx-topbar-merged');
 
       const existingInfo = document.getElementById(TOPBAR_USER_ID);
       if (existingInfo) existingInfo.remove();
     } else {
-      const holder = document.getElementById(TABS_RIGHT_ID);
       if (search && search.parentElement !== topbar) topbar.appendChild(search);
       if (end && end.parentElement !== topbar) topbar.appendChild(end);
-      if (holder) holder.remove();
+      if (tabsHolder) tabsHolder.remove();
+      if (menubarHolder) menubarHolder.remove();
       topbar.classList.remove('nyx-topbar-merged');
 
       if (isClassicDesktop && document.body && document.body.classList.contains('l-discussion')) {
@@ -2883,7 +3815,7 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
       btn.addEventListener('click', () => {
         if (target.isConnected) {
           const rect = target.getBoundingClientRect();
-          const top = Math.max(0, window.scrollY + rect.top - 8);
+          const top = Math.max(0, window.scrollY + rect.top - getScrollTopOffset());
           window.scrollTo({ top, behavior: 'instant' });
         }
         cleanup();
@@ -2944,6 +3876,8 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
     const style = ensureStyleElement();
     if (document.head) {
       document.head.appendChild(style);
+      const customStyle = document.getElementById(CUSTOM_STYLE_ID);
+      if (customStyle) document.head.appendChild(customStyle);
     }
     injectPaletteDropdown();
     fitAccountUsername();
@@ -2974,7 +3908,12 @@ html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
 
   // 4. Sync state across open tabs
   window.addEventListener('storage', (e) => {
-    if (e.key === PALETTE_KEY || e.key === STORAGE_KEY) {
+    if (
+      e.key === PALETTE_KEY ||
+      e.key === STORAGE_KEY ||
+      e.key === CUSTOM_PALETTE_KEY ||
+      e.key === MENU_LEFT_KEY
+    ) {
       applyPalette(getActivePalette());
     }
   });
