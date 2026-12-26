@@ -158,6 +158,11 @@ V adresáři `nyx/` jsou připraveny dvě varianty (sdílející stejnou sadu p�
 - **Ukazatel nepřečtené pošty v topbaru (v1.6.4, `img_11.png`):**
   - `.page > .topbar` přepnuto na `justify-content: flex-start` (vyhledávání a online ukazatel zůstávají vpravo přes `margin-left: auto` a `order: 2/3`), takže `.topbar-mail` sedí vždy vlevo (i když jsou search + online sloučené do řádku záložek a zbytek topbaru je prázdný; v diskuzi hned vpravo za `#nyx-classic-topbar-user`).
   - `.topbar-mail-parts` převedeno na CSS Grid (`20px 20px auto` × `13px 12px`): nahoře červený počet zpráv (`20×13`), pod ním ikona obálky (`20×12`), dohromady přesný obdélník **`20×25`** se stejným rozměrem a poměrem stran `4:5` jako sousední avatar `.avatar-sm`.
+- **Boční menu s ikonkami zarovnané doleva (v1.6.5):**
+  - `--classic-sidebar-w` rozšířeno z `82px` na `100px`, aby se pohodlně vešly ikony i popisky (`sledované`, `pošta` + badge).
+  - Všechny položky v levém menu zarovnány doleva do 2 sloupců: pevný `16px` sloupec pro ikony `.icon-entypo` i `16×20` avatar uživatele přímo pod nimi, následovaný sloupcem s popisky a nickem.
+  - V řádku uživatele (`.menubar-account > .dropdown-toggle`) přehozeno pořadí přes flex `order`: avatar (`order: 1`), username (`order: 2`) a online tečka `.status-dot` vpravo (`order: 3; margin-left: auto`), stejně jako badge u pošty vpravo.
+
 
 
 

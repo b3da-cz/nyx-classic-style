@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Nyx.cz – Classic Style Toggle
 // @namespace    https://nyx.cz/
-// @version      1.6.4
+// @version      1.6.5
 // @description  Přepínač mezi novým Nyxem a původním layoutem (menu vlevo / nahoře) + dropdown všech palet včetně Custom editoru.
 // @match        https://nyx.cz/*
 // @match        https://*.nyx.cz/*
@@ -889,7 +889,7 @@ html.nyx-classic .post-avatar .avatar {
 @media (min-width: 640px) {
   html.nyx-classic {
     --menubar-h: 0px;
-    --classic-sidebar-w: 82px;
+    --classic-sidebar-w: 100px;
   }
 
   html.nyx-classic body {
@@ -927,7 +927,7 @@ html.nyx-classic .post-avatar .avatar {
     margin-right: calc(var(--chat-w) + var(--sp-4)) !important;
   }
 
-  /* Fixed Left Vertical Menubar (matches old.png) */
+  /* Fixed Left Vertical Menubar (icons + avatar column on left, labels next, online dot on right) */
   html.nyx-classic body > .menubar {
     position: fixed !important;
     top: 0 !important;
@@ -956,7 +956,7 @@ html.nyx-classic .post-avatar .avatar {
     flex: 0 0 auto !important;
     width: 100% !important;
     margin: 0 !important;
-    text-align: right !important;
+    text-align: left !important;
     font-size: 11px !important;
     line-height: 1.4 !important;
   }
@@ -968,11 +968,15 @@ html.nyx-classic .post-avatar .avatar {
 
   html.nyx-classic body > .menubar > .menubar-item > a,
   html.nyx-classic body > .menubar > .menubar-item > button {
-    display: block !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 5px !important;
     width: 100% !important;
     box-sizing: border-box !important;
     padding: 3px 6px !important;
-    text-align: right !important;
+    text-align: left !important;
     color: var(--nyx-menu-text) !important;
     font-size: 11px !important;
     font-weight: 400 !important;
@@ -987,10 +991,25 @@ html.nyx-classic .post-avatar .avatar {
     text-overflow: ellipsis !important;
   }
 
-  /* Hide icons in desktop left sidebar, always show labels */
+  /* Show icons in fixed 16px left column aligned directly above user avatar */
   html.nyx-classic body > .menubar > .menubar-item > a > .icon-entypo,
   html.nyx-classic body > .menubar > .menubar-item > button > .icon-entypo {
-    display: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 16px !important;
+    min-width: 16px !important;
+    flex: 0 0 16px !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    color: var(--nyx-menu-text) !important;
+    opacity: 0.85;
+  }
+
+  html.nyx-classic body > .menubar > .menubar-item.active > a > .icon-entypo,
+  html.nyx-classic body > .menubar > .menubar-item > a:hover > .icon-entypo,
+  html.nyx-classic body > .menubar > .menubar-item > button:hover > .icon-entypo {
+    opacity: 1;
   }
 
   html.nyx-classic body > .menubar > .menubar-item > :is(a, button) > b {
@@ -999,10 +1018,12 @@ html.nyx-classic .post-avatar .avatar {
     height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
-    overflow: visible !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
     clip-path: none !important;
     font-weight: 400 !important;
     display: inline !important;
+    min-width: 0 !important;
   }
 
   html.nyx-classic body > .menubar > .menubar-item.active > a,
@@ -1014,15 +1035,21 @@ html.nyx-classic .post-avatar .avatar {
     color: var(--nyx-menu-text) !important;
   }
 
-  /* Unread mail badge in sidebar */
+  /* Unread mail badge right-aligned in sidebar */
   html.nyx-classic body > .menubar .menubar-item.mail > a > .badge {
-    display: inline !important;
-    margin-left: 3px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin-left: auto !important;
     padding: 0 3px !important;
+    min-width: 14px !important;
+    height: 14px !important;
     background: var(--nyx-new) !important;
     color: var(--nyx-new-text) !important;
     border-radius: 2px !important;
     font-size: 10px !important;
+    line-height: 1 !important;
+    flex: none !important;
   }
 
   html.nyx-classic body > .menubar > .menubar-spacer {
@@ -1030,7 +1057,7 @@ html.nyx-classic .post-avatar .avatar {
     min-height: 8px;
   }
 
-  /* Account button: full username on 1 line, no open/closed arrow icon */
+  /* Account button: [16x20 avatar] [full username] ... [online status dot on right] */
   html.nyx-classic body > .menubar .menubar-account {
     display: block !important;
     width: 100% !important;
@@ -1040,11 +1067,11 @@ html.nyx-classic .post-avatar .avatar {
     display: flex !important;
     flex-wrap: nowrap !important;
     align-items: center !important;
-    justify-content: flex-end !important;
-    gap: 3px !important;
+    justify-content: flex-start !important;
+    gap: 5px !important;
     width: 100% !important;
     box-sizing: border-box !important;
-    padding: 4px 4px !important;
+    padding: 4px 6px !important;
     font-size: 11px !important;
     color: var(--nyx-menu-text) !important;
     border: 1px solid transparent !important;
@@ -1058,20 +1085,17 @@ html.nyx-classic .post-avatar .avatar {
     display: none !important;
   }
 
-  html.nyx-classic body > .menubar .menubar-account > .dropdown-toggle .status-dot {
-    width: 6px !important;
-    height: 6px !important;
-    flex: none !important;
-  }
-
   html.nyx-classic body > .menubar .menubar-account > .dropdown-toggle .avatar {
-    width: 14px !important;
-    height: 18px !important;
-    flex: none !important;
+    order: 1 !important;
+    width: 16px !important;
+    height: 20px !important;
+    flex: 0 0 16px !important;
     object-fit: cover;
+    display: block !important;
   }
 
   html.nyx-classic body > .menubar .menubar-account > .dropdown-toggle > .btn-label {
+    order: 2 !important;
     position: static !important;
     width: auto !important;
     height: auto !important;
@@ -1084,6 +1108,14 @@ html.nyx-classic .post-avatar .avatar {
     max-width: none !important;
     flex: 0 0 auto !important;
     line-height: 1.2 !important;
+  }
+
+  html.nyx-classic body > .menubar .menubar-account > .dropdown-toggle .status-dot {
+    order: 3 !important;
+    margin-left: auto !important;
+    width: 6px !important;
+    height: 6px !important;
+    flex: none !important;
   }
 
   html.nyx-classic body > .menubar .menubar-account > .dropdown-toggle:hover,
@@ -1131,7 +1163,9 @@ html.nyx-classic .post-avatar .avatar {
   }
 
   html.nyx-classic body > .menubar > #${SIDEBAR_NEW_POSTS_ID} > button {
-    display: block !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     width: 100% !important;
     padding: 3px 5px !important;
     text-align: center !important;
@@ -1196,7 +1230,17 @@ html.nyx-classic .post-avatar .avatar {
   html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > .menubar-item > button {
     width: auto !important;
     padding: 3px 6px !important;
+    gap: 3px !important;
     text-align: left !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > .menubar-item > a > .icon-entypo,
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > .menubar-item > button > .icon-entypo {
+    display: none !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar .menubar-item.mail > a > .badge {
+    margin-left: 3px !important;
   }
 
   html.nyx-classic.${MENU_TOP_CLASS} body > .menubar > .menubar-spacer {
@@ -1278,6 +1322,10 @@ html.nyx-classic .post-avatar .avatar {
     width: auto !important;
     padding: 2px 6px !important;
     gap: 4px !important;
+  }
+
+  html.nyx-classic.${MENU_TOP_CLASS} body > .menubar .menubar-account > .dropdown-toggle .status-dot {
+    margin-left: 2px !important;
   }
 
   html.nyx-classic.${MENU_TOP_CLASS} body > .menubar .menubar-account > .dropdown-menu {
@@ -2874,7 +2922,7 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
 html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
   top: auto;
   right: auto;
-  left: 82px;
+  left: var(--classic-sidebar-w);
   bottom: 6px;
 }
 
