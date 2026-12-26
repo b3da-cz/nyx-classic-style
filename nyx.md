@@ -146,4 +146,9 @@ V adresáři `nyx/` jsou připraveny dvě varianty (sdílející stejnou sadu p�
   - Samostatný řádek `#nyx-classic-menu-pos-btn` v uživatelském menu hned pod výběrem palet (ukládáno do `nyx_classic_menu_left`, výchozí `1`).
   - Při **ZAP** zůstává fixní `82px` levý panel. Při **VYP** se v klasickém režimu přidá třída `html.nyx-classic.nyx-menu-top`, `body > .menubar` se přepne na sticky horní lištu (`26px`) s odkazy na sekce Nyxu zarovnanými zleva a [`syncTopbarLayout`](file:///Users/b3da/__code/my/scripts/nyx/nyx-classic-toggle.user.js#L3687-L3766) přesune `.topbar-search` a `.topbar-end` do `#nyx-classic-menubar-right` přímo nalevo od `.menubar-account` (pořadí zprava: `[user menu]` ← `[online 0/xxx]` ← `[global search]`).
   - Offset pro scroll na 1. nepřečtený (`getScrollTopOffset()`) automaticky počítá s `32px` v horním menu vs. `8px` v levém menu; při vypnutí Classic režimu se `nyx-menu-top` odebere a prvky se vrátí do `.page > .topbar`.
+- **Úpravy v1.6.1:**
+  - V dialogu Custom palety nastaveno `white-space: nowrap` na všech popiscích (včetně `Režim:` / `Zkopírovat z:`) a `width: auto !important` na `<select.form-control>` v toolbaru, aby se `Zkopírovat z:` nezalamovalo.
+  - Na událostech (`#attendee-list`, `img_9.png`) [`tagAttendeeList`](file:///Users/b3da/__code/my/scripts/nyx/nyx-classic-toggle.user.js#L3663-L3685) označuje `.list-meta` atributem `data-nyx-attendance="going|interested"` (původní text zůstává pro tooltip i pro nativní Nový Nyx) a v Classic módu ho nahrazuje původními `entypo-nyx` ikonami (`\e811` panáček pro `půjde`, `\e81a` oko s `opacity: 0.55` pro `zajímá`).
+  - Řádky přátel (`.list-item.friend` nahoře nad abecedním seznamem) podbarveny přes `var(--nyx-selected-bg)` (`#333` v Dark paletě, stejně jako původní `#attendee-list li.friend`) a `#attendee-list` vrácen `1px` rámeček `var(--nyx-border)`.
+
 

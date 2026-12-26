@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Nyx.cz – Classic Style Toggle
 // @namespace    https://nyx.cz/
-// @version      1.6.0
+// @version      1.6.1
 // @description  Přepínač mezi novým Nyxem a původním layoutem (menu vlevo / nahoře) + dropdown všech palet včetně Custom editoru.
 // @match        https://nyx.cz/*
 // @match        https://*.nyx.cz/*
@@ -1701,6 +1701,62 @@ html.nyx-classic .list-item:hover {
   background-image: none !important;
 }
 
+html.nyx-classic .list-item.friend,
+html.nyx-classic .list-item.selected {
+  background: var(--nyx-selected-bg) !important;
+}
+
+html.nyx-classic .list-item.friend:hover,
+html.nyx-classic .list-item.selected:hover {
+  background: color-mix(in srgb, var(--nyx-selected-bg) 90%, var(--nyx-text) 10%) !important;
+  background-image: none !important;
+}
+
+/* Event attendees list (#attendee-list): classic border, friend highlight & entypo icons */
+html.nyx-classic #attendee-list {
+  border-color: var(--nyx-border) !important;
+}
+
+html.nyx-classic #attendee-list .list-item {
+  min-height: 29px !important;
+  padding: 2px 6px 2px 3px !important;
+}
+
+html.nyx-classic #attendee-list .list-name {
+  font-size: 11px !important;
+}
+
+html.nyx-classic #attendee-list .list-meta[data-nyx-attendance] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin-left: auto !important;
+  padding-left: 6px !important;
+  font-size: 0 !important;
+  line-height: 1 !important;
+  color: transparent !important;
+}
+
+html.nyx-classic #attendee-list .list-meta[data-nyx-attendance]::before {
+  display: inline-block !important;
+  min-width: 16px !important;
+  text-align: center !important;
+  font-family: entypo-nyx !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1 !important;
+  color: var(--nyx-link) !important;
+}
+
+html.nyx-classic #attendee-list .list-meta[data-nyx-attendance="going"]::before {
+  content: "\\e811" !important;
+}
+
+html.nyx-classic #attendee-list .list-meta[data-nyx-attendance="interested"]::before {
+  content: "\\e81a" !important;
+  opacity: 0.55 !important;
+}
+
 html.nyx-classic .list-name {
   color: var(--nyx-link) !important;
   font-size: 12px !important;
@@ -2658,7 +2714,7 @@ html.nyx-classic.${MENU_TOP_CLASS} #${TOGGLE_GUEST_ID} .nyx-palette-list {
    ========================================================================== */
 #${CUSTOM_DIALOG_ID} {
   padding: 0;
-  width: 520px;
+  width: 540px;
   max-width: calc(100vw - 24px);
   max-height: calc(100vh - 24px);
   background: var(--color-surface, #151515);
@@ -2703,7 +2759,7 @@ html.nyx-classic.${MENU_TOP_CLASS} #${TOGGLE_GUEST_ID} .nyx-palette-list {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px 14px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--color-border-soft, #222222);
   font-size: 11px;
@@ -2712,7 +2768,19 @@ html.nyx-classic.${MENU_TOP_CLASS} #${TOGGLE_GUEST_ID} .nyx-palette-list {
 #${CUSTOM_DIALOG_ID} .nyx-cd-toolbar label {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+#${CUSTOM_DIALOG_ID} .nyx-cd-toolbar label > span {
+  flex: none;
+  white-space: nowrap;
+}
+
+#${CUSTOM_DIALOG_ID} .nyx-cd-toolbar select.form-control {
+  width: auto !important;
+  flex: none;
 }
 
 #${CUSTOM_DIALOG_ID} .nyx-cd-grid {
@@ -2739,11 +2807,13 @@ html.nyx-classic.${MENU_TOP_CLASS} #${TOGGLE_GUEST_ID} .nyx-palette-list {
 }
 
 #${CUSTOM_DIALOG_ID} .nyx-cd-field-label {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 11px;
   color: var(--color-text);
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 #${CUSTOM_DIALOG_ID} .nyx-cd-inputs {
@@ -3590,6 +3660,30 @@ html.nyx-classic.${MENU_TOP_CLASS} #${TOGGLE_GUEST_ID} .nyx-palette-list {
     li.classList.toggle('is-visible', !visible);
   }
 
+  function tagAttendeeList() {
+    const list = document.getElementById('attendee-list');
+    if (!list) return;
+
+    list.querySelectorAll('.list-item > .list-meta').forEach((meta) => {
+      const raw = (meta.textContent || '').trim();
+      const lower = raw.toLowerCase();
+      let type = '';
+      if (lower === 'půjde' || lower === 'going') {
+        type = 'going';
+      } else if (lower === 'zajímá' || lower === 'interested') {
+        type = 'interested';
+      }
+      if (type) {
+        if (meta.dataset.nyxAttendance !== type) {
+          meta.dataset.nyxAttendance = type;
+        }
+        if (!meta.title) meta.title = raw;
+      } else if (meta.dataset.nyxAttendance) {
+        delete meta.dataset.nyxAttendance;
+      }
+    });
+  }
+
   function initDiscussionObserver() {
     const main =
       document.getElementById('discussion-main') ||
@@ -3611,6 +3705,7 @@ html.nyx-classic.${MENU_TOP_CLASS} #${TOGGLE_GUEST_ID} .nyx-palette-list {
 
     observeFirstPost();
     syncSidebarNewPosts();
+    tagAttendeeList();
 
     const observer = new MutationObserver(() => {
       const hasNewPostsBar = !!document.getElementById('new-posts');
@@ -3625,6 +3720,7 @@ html.nyx-classic.${MENU_TOP_CLASS} #${TOGGLE_GUEST_ID} .nyx-palette-list {
       }
       observeFirstPost();
       syncSidebarNewPosts();
+      tagAttendeeList();
     });
 
     observer.observe(main, { childList: true, subtree: true, characterData: true });
@@ -3882,6 +3978,7 @@ html.nyx-classic.${MENU_TOP_CLASS} #${TOGGLE_GUEST_ID} .nyx-palette-list {
     injectPaletteDropdown();
     fitAccountUsername();
     syncTopbarLayout();
+    tagAttendeeList();
     initDiscussionObserver();
     initJumpToFirstUnread();
   };
