@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Nyx.cz – Classic Style Toggle
 // @namespace    https://nyx.cz/
-// @version      1.4.0
+// @version      1.4.1
 // @description  1-click přepínač mezi novým Nyxem (Catppuccin / jakýkoli skin) a přesným původním tmavým stylem s levým menu.
 // @match        https://nyx.cz/*
 // @match        https://*.nyx.cz/*
@@ -471,7 +471,12 @@ html.nyx-classic body:not(.ws-lost) .page > .topbar.nyx-topbar-merged:not(:has(.
 }
 
 html.nyx-classic .page > .topbar > .topbar-mail {
-  margin-right: auto !important;
+  margin-right: 0 !important;
+}
+
+html.nyx-classic .page > .topbar > #${TOPBAR_USER_ID} + .topbar-mail:not(:empty) {
+  padding-left: 8px !important;
+  border-left: 1px solid #333333 !important;
 }
 
 html.nyx-classic .page > .topbar > .topbar-search {
@@ -479,10 +484,6 @@ html.nyx-classic .page > .topbar > .topbar-search {
   flex: 0 1 240px !important;
   max-width: 260px !important;
   min-width: 140px !important;
-}
-
-html.nyx-classic .page > .topbar > .topbar-mail ~ .topbar-search {
-  margin-left: 0 !important;
 }
 
 html.nyx-classic .page > .topbar > .topbar-end {
@@ -501,7 +502,7 @@ html.nyx-classic .topbar-search .form-control {
   border-radius: 3px !important;
 }
 
-/* Single-line logged-in user icon + bold nick + thin clock in discussion topbar */
+/* Single-line logged-in user icon + bold nick + thin load-time clock at left start of discussion topbar */
 #${TOPBAR_USER_ID} {
   display: none;
 }
@@ -513,9 +514,8 @@ html.nyx-classic #${TOPBAR_USER_ID} {
   flex: none !important;
   white-space: nowrap !important;
   line-height: 1 !important;
-  margin-left: 4px !important;
-  padding-left: 8px !important;
-  border-left: 1px solid #333333 !important;
+  margin: 0 !important;
+  padding: 0 !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 12px !important;
   color: #cccccc !important;
@@ -1884,14 +1884,14 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
     observer.observe(main, { childList: true, subtree: true, characterData: true });
   }
 
-  let clockTimer = null;
-
   function formatTimeHHMMSS(date) {
     const h = String(date.getHours()).padStart(2, '0');
     const m = String(date.getMinutes()).padStart(2, '0');
     const s = String(date.getSeconds()).padStart(2, '0');
     return `${h}:${m}:${s}`;
   }
+
+  const PAGE_LOAD_TIME = formatTimeHHMMSS(new Date());
 
   function isBookmarksListPage() {
     if (!document.body) return false;
@@ -1930,19 +1930,10 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
 
       const clockSpan = document.createElement('span');
       clockSpan.className = 'nyx-topbar-clock';
-      clockSpan.textContent = formatTimeHHMMSS(new Date());
+      clockSpan.textContent = PAGE_LOAD_TIME;
       info.appendChild(clockSpan);
 
-      topbar.appendChild(info);
-    }
-
-    if (!clockTimer) {
-      clockTimer = setInterval(() => {
-        const clockSpan = document.querySelector(`#${TOPBAR_USER_ID} .nyx-topbar-clock`);
-        if (clockSpan && document.documentElement.classList.contains(ROOT_CLASS)) {
-          clockSpan.textContent = formatTimeHHMMSS(new Date());
-        }
-      }, 1000);
+      topbar.prepend(info);
     }
     return info;
   }
