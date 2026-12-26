@@ -122,3 +122,14 @@ V adresáři `nyx/` jsou připraveny dvě varianty (sdílející stejnou sadu p�
 - **Seznam diskuzí (`sledované` / `historie`):** V Classic desktop módu [`syncTopbarLayout`](file:///Users/b3da/__code/my/scripts/nyx/nyx-classic-toggle.user.js#L1950-L1994) přesune živé DOM uzly `.topbar-search` a `.topbar-end` přímo do pravé části řádku `.page > menu.tabs` (a prázdný `.topbar` schová); při přepnutí zpět na nový vzhled je čistě vrátí zpět do `.topbar`.
 - **Diskuze (`l-discussion`):** `.topbar` zůstává nahoře ve vlastním jednořádkovém pruhu; vlevo na začátku řádku přidává jednořádkový blok `#nyx-classic-topbar-user` (`16×20` avatar + bold přezdívka + thin statický čas `HH:MM:SS` z okamžiku načtení stránky), vpravo zůstává `hledat...` + ukazatel online uživatelů.
 - **Viditelnost tlačítka „Na první nepřečtený“:** [`initJumpToFirstUnread`](file:///Users/b3da/__code/my/scripts/nyx/nyx-classic-toggle.user.js#L1998-L2079) zobrazí tlačítko jen tehdy, když 1. nepřečtený příspěvek není ve viewportu; kontroluje to při načtení DOM, po `window.load` (po dotažení obrázků) i přes `ResizeObserver` na `.posts-container` dokud uživatel nescrolluje.
+
+---
+
+## 9. Dropdown výběr všech 11 palet (v1.5)
+
+- Všechny hardcoded barvy v `CLASSIC_CSS` převedeny na sémantické proměnné `--nyx-*` (a synchronizovány s nativními `--color-*` proměnnými Nyxu), generované z objektu `PALETTES` podle atributu `html.nyx-classic[data-nyx-palette="<id>"]`.
+- Zahrnuto **11 palet**:
+  - **Klasické:** `dark` (přesné původní `nc.css`), `greymatter` (přesné barvy včetně `wr1..wr5` ze zálohy Wayback Machine 1. 1. 2025), `forest`, `office`.
+  - **Moderní (v klasickém layoutu):** `catppuccin`, `gruvbox`, `onedark`, `synthwave`, `payne`, `linen`, `dawn`.
+- Tlačítko v uživatelském menu (mezi `nastavení` a `soubory`) je nahrazeno rozbalovacím dropdownem `#nyx-classic-palette-menu` s volbou **Nový Nyx (vypnuto)**, skupinami **Klasické palety** / **Moderní palety**, náhledovými čtverečky barev a označením aktivní palety.
+- Stav se ukládá do `localStorage` (`nyx_classic_palette`, zpětně kompatibilní s `nyx_classic_mode`); zkratka `Alt + Shift + N` přepíná mezi novým Nyxem a naposledy vybranou paletou (`nyx_classic_last_palette`).

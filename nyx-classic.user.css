@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name           Nyx.cz – Classic Style (exact old.png + nc.css)
 @namespace      https://nyx.cz/
-@version        1.4.0
+@version        1.5.0
 @description    Přesný původní tmavý styl Nyxu s levým menu na novém HTML/DOM. Zapínejte/vypínejte jedním kliknutím přes Stylus.
 @author         b3da
 ==/UserStyle== */
@@ -9,11 +9,9 @@
 @-moz-document domain("nyx.cz") {
 
   /* ==========================================================================
-     1. Classic Design Tokens (overrides Catppuccin / Payne / Dark / skin-auto)
+     1. Classic Structural Tokens & All Palette Definitions
      ========================================================================== */
   :root {
-    color-scheme: dark !important;
-
     --font-sans: Verdana, Arial, sans-serif;
     --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
@@ -51,31 +49,75 @@
     --heading-weight: 700;
     --menu-indicator-height: 0px;
     --post-gap: 0px;
+    --shadow-pop: 2px 2px 15px rgba(0, 0, 0, 0.4);
+  }
 
+  :root {
+    color-scheme: dark !important;
+    --nyx-bg: #151515;
+    --nyx-surface: #151515;
+    --nyx-panel: #232526;
+    --nyx-panel-hover: #2b2d2f;
+    --nyx-hover: #1d1d1d;
+    --nyx-text: #cccccc;
+    --nyx-muted: #707275;
+    --nyx-link: #d0eb6a;
+    --nyx-link-prose: #b60f0f;
+    --nyx-new: #b60f0f;
+    --nyx-new-text: #ffffff;
+    --nyx-positive: #0e7e17;
+    --nyx-negative: #b60f0f;
+    --nyx-border: #333333;
+    --nyx-border-soft: #171819;
+    --nyx-row-divider: #0d0d0d;
+    --nyx-sep: #444b2a;
+    --nyx-menu-bg: #222222;
+    --nyx-menu-text: #d0eb6a;
+    --nyx-menu-active: #444444;
+    --nyx-menu-border: #d0eb6a;
+    --nyx-block-hd-bg: #232526;
+    --nyx-block-hd-text: #707275;
+    --nyx-input-bg: #2f2f2f;
+    --nyx-input-focus: #3b3b3b;
+    --nyx-input-border: #555555;
+    --nyx-btn-top: #454545;
+    --nyx-btn-bot: #313131;
+    --nyx-btn-top-hover: #4f4f4f;
+    --nyx-btn-bot-hover: #3a3a3a;
+    --nyx-btn-border: #555555;
+    --nyx-btn-text: #cccccc;
+    --nyx-btn-active-text: #ffffff;
+    --nyx-notif-badge-bg: #d0eb6a;
+    --nyx-notif-badge-text: #000000;
+    --nyx-heat-1: #3e3f46;
+    --nyx-heat-2: #484952;
+    --nyx-heat-3: #52525f;
+    --nyx-heat-4: #5c5c6b;
+    --nyx-heat-5: #666677;
+    --nyx-selected-hd: #222222;
+    --nyx-selected-bg: #333333;
+    --nyx-reminder-hd: #484c4e;
+    --nyx-reminder-bg: #3b3b3b;
+    --nyx-replied-hd: #343739;
+    --nyx-replied-bg: #272727;
+
+    /* Sync Nyx native CSS tokens so built-in widgets (editor, tooltips, tables) match */
     --color-bg: #151515;
     --color-surface: #151515;
     --color-panel: #232526;
-    --color-panel-soft: #1c1d1e;
+    --color-panel-soft: #1d1d1d;
     --color-text: #cccccc;
     --color-text-muted: #707275;
     --color-icon-muted: #707275;
-
     --color-link: #d0eb6a;
     --color-link-hover: #d0eb6a;
     --color-link-prose: #b60f0f;
     --color-accent: #d0eb6a;
     --color-accent-soft: #333333;
     --color-accent-border: #d0eb6a;
-
     --color-new: #b60f0f;
     --color-positive: #0e7e17;
     --color-negative: #b60f0f;
-    --color-positive-soft: #1a2b1c;
-    --color-negative-soft: #2c1515;
-    --color-warning: #e0a040;
-    --color-warning-soft: #302818;
-    --color-focus: rgba(208, 235, 106, 0.35);
-
     --color-border: #333333;
     --color-border-soft: #171819;
     --color-menu-bg: #222222;
@@ -86,42 +128,31 @@
     --color-block-header-bg: #232526;
     --color-block-header-text: #707275;
     --color-bar-bg: #151515;
-
     --color-input-bg: #2f2f2f;
     --color-input-border: #555555;
-    --color-btn-bg: #363636;
+    --color-btn-bg: #313131;
     --color-btn-border: #555555;
-    --color-btn-hover: #454545;
+    --color-btn-hover: #4f4f4f;
     --color-chip-bg: #232526;
-    --color-hover: rgba(255, 255, 255, 0.04);
     --color-reminder: #3b3b3b;
-
-    --color-map-bg: #0c0f10;
-    --color-heat-1: #3e3f46;
-    --color-heat-2: #484952;
-    --color-heat-3: #52525f;
-    --color-heat-4: #5c5c6b;
-    --color-heat-5: #666677;
     --color-thumb-up: #b60f0f;
     --color-thumb-down: #b60f0f;
     --color-thumb-up-soft: transparent;
     --color-mobile-surface: #151515;
-
-    --shadow-pop: 2px 2px 15px rgba(0, 0, 0, 0.4);
   }
 
   /* ==========================================================================
      2. Base Typography, Backgrounds & Strip New Skin Decorations
      ========================================================================== */
-  :root {
+  html {
     margin: 0 !important;
     padding: 0 !important;
   }
 
   html body {
     margin: 0 !important;
-    background-color: #151515 !important;
-    color: #cccccc !important;
+    background-color: var(--nyx-bg) !important;
+    color: var(--nyx-text) !important;
     font-family: Verdana, Arial, sans-serif !important;
     font-size: 12px !important;
     line-height: 1.4 !important;
@@ -148,7 +179,7 @@
   }
 
   html a {
-    color: #d0eb6a;
+    color: var(--nyx-link);
     text-decoration: none;
   }
 
@@ -161,7 +192,7 @@
      3. Desktop Layout: Classic Left Vertical Sidebar & Full-Width Page
      ========================================================================== */
   @media (min-width: 640px) {
-    :root {
+    html {
       --menubar-h: 0px;
       --classic-sidebar-w: 82px;
     }
@@ -218,9 +249,9 @@
       box-sizing: border-box !important;
       overflow-y: auto !important;
       overflow-x: hidden !important;
-      background: #222222 !important;
+      background: var(--nyx-menu-bg) !important;
       background-image: none !important;
-      border-right: 1px solid #151515 !important;
+      border-right: 1px solid var(--nyx-border-soft) !important;
       z-index: 1001 !important;
       scrollbar-width: thin;
     }
@@ -247,7 +278,7 @@
       box-sizing: border-box !important;
       padding: 3px 6px !important;
       text-align: right !important;
-      color: #d0eb6a !important;
+      color: var(--nyx-menu-text) !important;
       font-size: 11px !important;
       font-weight: 400 !important;
       line-height: 1.4 !important;
@@ -282,10 +313,10 @@
     html body > .menubar > .menubar-item.active > a,
     html body > .menubar > .menubar-item > a:hover,
     html body > .menubar > .menubar-item > button:hover {
-      background: #444444 !important;
-      border: 1px solid #d0eb6a !important;
+      background: var(--nyx-menu-active) !important;
+      border: 1px solid var(--nyx-menu-border) !important;
       box-shadow: none !important;
-      color: #d0eb6a !important;
+      color: var(--nyx-menu-text) !important;
     }
 
     /* Unread mail badge in sidebar */
@@ -293,8 +324,8 @@
       display: inline !important;
       margin-left: 3px !important;
       padding: 0 3px !important;
-      background: #b60f0f !important;
-      color: #ffffff !important;
+      background: var(--nyx-new) !important;
+      color: var(--nyx-new-text) !important;
       border-radius: 2px !important;
       font-size: 10px !important;
     }
@@ -320,7 +351,7 @@
       box-sizing: border-box !important;
       padding: 4px 4px !important;
       font-size: 11px !important;
-      color: #d0eb6a !important;
+      color: var(--nyx-menu-text) !important;
       border: 1px solid transparent !important;
       border-radius: 0 !important;
       background: transparent !important;
@@ -362,8 +393,8 @@
 
     html body > .menubar .menubar-account > .dropdown-toggle:hover,
     html body > .menubar .menubar-account.shown > .dropdown-toggle {
-      background: #444444 !important;
-      border: 1px solid #d0eb6a !important;
+      background: var(--nyx-menu-active) !important;
+      border: 1px solid var(--nyx-menu-border) !important;
     }
 
     html body > .menubar .menubar-account > .dropdown-menu {
@@ -372,10 +403,10 @@
       right: auto !important;
       top: auto !important;
       bottom: 6px !important;
-      border: 1px solid #333333 !important;
+      border: 1px solid var(--nyx-border) !important;
       border-radius: 0 !important;
-      background: #151515 !important;
-      box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.5) !important;
+      background: var(--nyx-surface) !important;
+      box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.35) !important;
       z-index: 1002 !important;
     }
 
@@ -407,7 +438,7 @@
     margin-inline: 0 !important;
     padding: 3px 5px !important;
     min-height: 26px !important;
-    background: #151515 !important;
+    background: var(--nyx-bg) !important;
     border: 0 !important;
     border-radius: 0 !important;
   }
@@ -418,7 +449,7 @@
   }
 
   html .page > .topbar > .topbar-mail {
-    margin-right: auto !important;
+    margin-right: 0 !important;
   }
 
   html .page > .topbar > .topbar-search {
@@ -426,10 +457,6 @@
     flex: 0 1 240px !important;
     max-width: 260px !important;
     min-width: 140px !important;
-  }
-
-  html .page > .topbar > .topbar-mail ~ .topbar-search {
-    margin-left: 0 !important;
   }
 
   html .page > .topbar > .topbar-end {
@@ -443,8 +470,8 @@
     height: 22px !important;
     padding: 2px 6px !important;
     font-size: 11px !important;
-    background: #2f2f2f !important;
-    border: 1px solid #555555 !important;
+    background: var(--nyx-input-bg) !important;
+    border: 1px solid var(--nyx-input-border) !important;
     border-radius: 3px !important;
   }
 
@@ -454,7 +481,7 @@
     height: auto !important;
     min-height: 22px !important;
     align-items: center !important;
-    background: #222222 !important;
+    background: var(--nyx-menu-bg) !important;
     border: 0 !important;
     border-radius: 0 !important;
   }
@@ -489,7 +516,7 @@
     justify-content: flex-end;
     font-size: 11px !important;
     font-weight: 400 !important;
-    color: #d0eb6a !important;
+    color: var(--nyx-menu-text) !important;
     border: 1px solid transparent !important;
     border-radius: 0 !important;
     box-shadow: none !important;
@@ -499,10 +526,10 @@
   html .tab.active a,
   html .tab a:hover,
   html .tab label:hover {
-    background: #444444 !important;
-    border: 1px solid #d0eb6a !important;
+    background: var(--nyx-menu-active) !important;
+    border: 1px solid var(--nyx-menu-border) !important;
     box-shadow: none !important;
-    color: #d0eb6a !important;
+    color: var(--nyx-menu-text) !important;
   }
 
   /* ==========================================================================
@@ -521,47 +548,47 @@
   }
 
   html .block {
-    background: #151515 !important;
-    border: 1px solid #333333 !important;
+    background: var(--nyx-surface) !important;
+    border: 1px solid var(--nyx-border) !important;
     border-radius: 0 !important;
   }
 
   html .block-header {
     padding: 6px 8px !important;
-    background: #232526 !important;
-    color: #707275 !important;
-    border-bottom: 1px solid #333333 !important;
+    background: var(--nyx-block-hd-bg) !important;
+    color: var(--nyx-block-hd-text) !important;
+    border-bottom: 1px solid var(--nyx-border) !important;
     font-size: 12px !important;
     font-weight: 700 !important;
     border-radius: 0 !important;
   }
 
   html .block-header a {
-    color: #707275 !important;
+    color: var(--nyx-block-hd-text) !important;
   }
 
   html .block-header a:hover {
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
   }
 
-  /* Toolbar / filter bar block (matches old.png #232526 box) */
+  /* Toolbar / filter bar block */
   html .block:has(> .toolbar),
   html .block:has(> form > .toolbar),
   html .filter-bar {
-    background: #232526 !important;
-    border: 1px solid #333333 !important;
+    background: var(--nyx-panel) !important;
+    border: 1px solid var(--nyx-border) !important;
     border-radius: 0 !important;
   }
 
   html .toolbar {
     padding: 5px 8px !important;
     gap: 6px 10px !important;
-    background: #232526 !important;
+    background: var(--nyx-panel) !important;
   }
 
   html .toolbar-sticky {
-    background: #232526 !important;
-    border-bottom: 1px solid #333333 !important;
+    background: var(--nyx-panel) !important;
+    border-bottom: 1px solid var(--nyx-border) !important;
     border-radius: 0 !important;
   }
 
@@ -577,37 +604,37 @@
     font-size: 11px !important;
     font-weight: 400 !important;
     line-height: 1.4 !important;
-    color: #cccccc !important;
-    background: linear-gradient(0deg, #313131, #454545) !important;
-    border: 1px solid #555555 !important;
+    color: var(--nyx-btn-text) !important;
+    background: linear-gradient(0deg, var(--nyx-btn-bot), var(--nyx-btn-top)) !important;
+    border: 1px solid var(--nyx-btn-border) !important;
     border-radius: 3px !important;
     box-shadow: none !important;
   }
 
   html .btn:hover:where(:not(:disabled):not(.disabled)) {
-    background: linear-gradient(0deg, #3a3a3a, #4f4f4f) !important;
-    color: #ffffff !important;
+    background: linear-gradient(0deg, var(--nyx-btn-bot-hover), var(--nyx-btn-top-hover)) !important;
+    color: var(--nyx-btn-active-text) !important;
   }
 
   html .btn.active,
   html .btn:active,
   html .btn:has(> input:checked) {
-    background: linear-gradient(180deg, #313131, #454545) !important;
-    border-color: #555555 !important;
-    color: #ffffff !important;
-    box-shadow: inset 1px 1px 1px 0 rgba(0, 0, 0, 0.25) !important;
+    background: linear-gradient(180deg, var(--nyx-btn-bot), var(--nyx-btn-top)) !important;
+    border-color: var(--nyx-btn-border) !important;
+    color: var(--nyx-btn-active-text) !important;
+    box-shadow: inset 1px 1px 1px 0 rgba(0, 0, 0, 0.2) !important;
   }
 
   html .btn-primary {
-    background: linear-gradient(0deg, #313131, #454545) !important;
-    border-color: #d0eb6a !important;
-    color: #d0eb6a !important;
+    background: linear-gradient(0deg, var(--nyx-btn-bot), var(--nyx-btn-top)) !important;
+    border-color: var(--nyx-link) !important;
+    color: var(--nyx-link) !important;
   }
 
   html .btn-danger {
-    background: linear-gradient(0deg, #3a1919, #522222) !important;
-    border-color: #b60f0f !important;
-    color: #cccccc !important;
+    background: linear-gradient(0deg, var(--nyx-btn-bot), var(--nyx-btn-top)) !important;
+    border-color: var(--nyx-negative) !important;
+    color: var(--nyx-negative) !important;
   }
 
   html .btn-group > :is(.btn, .form-control):not(:first-child),
@@ -628,9 +655,9 @@
     padding: 3px 5px !important;
     font-family: Verdana, Arial, sans-serif !important;
     font-size: 11px !important;
-    color: #cccccc !important;
-    background-color: #2f2f2f !important;
-    border: 1px solid #555555 !important;
+    color: var(--nyx-text) !important;
+    background-color: var(--nyx-input-bg) !important;
+    border: 1px solid var(--nyx-input-border) !important;
     border-radius: 3px !important;
     box-shadow: inset 2px 5px 5px 1px rgba(0, 0, 0, 0.05) !important;
   }
@@ -640,15 +667,15 @@
   }
 
   html .form-control:focus {
-    background-color: #3b3b3b !important;
-    border-color: #777777 !important;
+    background-color: var(--nyx-input-focus) !important;
+    border-color: var(--nyx-link) !important;
     outline: none !important;
   }
 
   html input[type="checkbox"],
   html input[type="radio"] {
     border-radius: 2px !important;
-    accent-color: #d0eb6a;
+    accent-color: var(--nyx-link);
   }
 
   html input[type="radio"] {
@@ -656,20 +683,20 @@
   }
 
   /* ==========================================================================
-     7. Bookmarks / History / Discussion Lists (matches old.png)
+     7. Bookmarks / History / Discussion Lists
      ========================================================================== */
   html .block:has(> .list),
   html .block:has(> form > .list) {
     border-color: transparent !important;
-    background: #151515 !important;
+    background: var(--nyx-surface) !important;
   }
 
   html .list-group {
     padding: 6px 8px !important;
-    background: #232526 !important;
-    color: #cccccc !important;
-    border-top: 1px solid #171819 !important;
-    border-bottom: 1px solid #171819 !important;
+    background: var(--nyx-panel) !important;
+    color: var(--nyx-text) !important;
+    border-top: 1px solid var(--nyx-border-soft) !important;
+    border-bottom: 1px solid var(--nyx-border-soft) !important;
     font-size: 12px !important;
     font-weight: 700 !important;
     letter-spacing: 0 !important;
@@ -680,25 +707,25 @@
     min-height: 24px !important;
     padding: 2px 6px !important;
     column-gap: 6px !important;
-    background: #151515;
+    background: var(--nyx-surface);
   }
 
   html .list-item + .list-item {
-    border-top: 1px solid #0d0d0d !important;
+    border-top: 1px solid var(--nyx-row-divider) !important;
   }
 
   html .list-item:hover {
-    background: #1d1d1d !important;
+    background: var(--nyx-hover) !important;
     background-image: none !important;
   }
 
   html .list-name {
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
     font-size: 12px !important;
     line-height: 1.4 !important;
   }
 
-  /* Inline counts right next to discussion title (matches old.png: "5 NOVÝCH | 🔗") */
+  /* Inline counts right next to discussion title ("5 NOVÝCH | 🔗") */
   html .list-inline-meta .list-item :is(.counts, .list-meta),
   html .list-item > .counts {
     margin-left: 0 !important;
@@ -709,7 +736,7 @@
   }
 
   html .counts .count-new {
-    color: #b60f0f !important;
+    color: var(--nyx-new) !important;
     font-weight: 400 !important;
     text-transform: uppercase !important;
     letter-spacing: 0 !important;
@@ -717,19 +744,19 @@
 
   html .counts .count-links,
   html .counts .count-images {
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
   }
 
   html .counts .count-links .icon-entypo,
   html .counts .count-images .icon-entypo {
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
   }
 
   html .counts .count-links::before,
   html .counts .count-images::before,
   html .counts .count-replies::before {
     content: "| ";
-    color: #444b2a;
+    color: var(--nyx-sep);
     margin-right: 2px;
   }
 
@@ -765,8 +792,8 @@
     min-height: 50px !important;
     margin: 0 !important;
     padding: 0 !important;
-    background: #232526 !important;
-    border: 1px solid #333333 !important;
+    background: var(--nyx-panel) !important;
+    border: 1px solid var(--nyx-border) !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     cursor: pointer !important;
@@ -774,7 +801,7 @@
   }
 
   html #new-posts:hover:where(:not(:disabled)) {
-    background: #2b2d2f !important;
+    background: var(--nyx-panel-hover) !important;
   }
 
   /* Red +X rectangle on left, exact same 40x50 size as post avatars */
@@ -801,10 +828,10 @@
     min-width: 40px !important;
     padding: 0 !important;
     margin: 0 !important;
-    background: #b60f0f !important;
-    color: #ffffff !important;
+    background: var(--nyx-new) !important;
+    color: var(--nyx-new-text) !important;
     border-radius: 0 !important;
-    border-right: 1px solid #171819 !important;
+    border-right: 1px solid var(--nyx-border-soft) !important;
     font-family: Verdana, Arial, sans-serif !important;
     font-size: 13px !important;
     font-weight: 700 !important;
@@ -857,7 +884,7 @@
   }
 
   /* ==========================================================================
-     9. Classic Posts (.post → old .w / .wi / .wh / .wc, matches img_5.png)
+     9. Classic Posts (.post → old .w / .wi / .wh / .wc)
      ========================================================================== */
   html .block:has(> .posts-container) {
     background: transparent !important;
@@ -874,8 +901,8 @@
     column-gap: 0 !important;
     padding: 0 !important;
     min-height: 50px !important;
-    background: #151515 !important;
-    border: 1px solid #333333 !important;
+    background: var(--nyx-surface) !important;
+    border: 1px solid var(--nyx-border) !important;
     box-shadow: none !important;
     font-family: Verdana, Arial, sans-serif !important;
     font-size: 12px !important;
@@ -887,20 +914,20 @@
     html .posts-container > .post + .post {
       margin-top: 0 !important;
       margin-bottom: 12px !important;
-      border-top: 1px solid #333333 !important;
+      border-top: 1px solid var(--nyx-border) !important;
     }
   }
 
   @media (max-width: 639.98px) {
     html .post + .post {
-      border-top: 1px solid #333333 !important;
+      border-top: 1px solid var(--nyx-border) !important;
     }
   }
 
   html .post-avatar {
     grid-row: span 2 !important;
-    background: #232526 !important;
-    border-right: 1px solid #171819 !important;
+    background: var(--nyx-panel) !important;
+    border-right: 1px solid var(--nyx-border-soft) !important;
     padding: 0 !important;
   }
 
@@ -910,9 +937,9 @@
     display: block;
   }
 
-  /* Uniform 12px Verdana header: author (#d0eb6a bold), time (#ccc bold), activity (400), +X & replies (#d0eb6a bold) */
+  /* Uniform 12px Verdana header: author (link bold), time (text bold), activity (400), +X & replies (link bold) */
   html .post-header {
-    background: #232526 !important;
+    background: var(--nyx-panel) !important;
     padding: 1px 5px !important;
     min-height: 20px !important;
     line-height: 20px !important;
@@ -923,7 +950,7 @@
   }
 
   html .post-author {
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
     font-family: Verdana, Arial, sans-serif !important;
     font-weight: 700 !important;
     font-size: 12px !important;
@@ -931,7 +958,7 @@
 
   html .post-time,
   html .post-time > a {
-    color: #cccccc !important;
+    color: var(--nyx-text) !important;
     font-family: Verdana, Arial, sans-serif !important;
     font-size: 12px !important;
     font-weight: 700 !important;
@@ -944,7 +971,7 @@
 
   html .post.new .post-time,
   html .post.new .post-time > a {
-    color: #b60f0f !important;
+    color: var(--nyx-new) !important;
   }
 
   /* Strip pill chrome from activity/presence in header; keep clean 12px Verdana regular */
@@ -957,7 +984,7 @@
     font-family: Verdana, Arial, sans-serif !important;
     font-size: 12px !important;
     font-weight: 400 !important;
-    color: #707275 !important;
+    color: var(--nyx-muted) !important;
     line-height: 20px !important;
     height: auto !important;
   }
@@ -970,7 +997,7 @@
     margin-top: 6px !important;
   }
 
-  /* Right-side post header actions: +X rating, "X odpovědí", icons – all 12px Verdana bold #d0eb6a */
+  /* Right-side post header actions: +X rating, "X odpovědí", icons – all 12px Verdana bold link color */
   html .post-actions {
     gap: 3px !important;
     font-family: Verdana, Arial, sans-serif !important;
@@ -982,7 +1009,7 @@
     height: 20px !important;
     padding: 0 2px !important;
     border-radius: 0 !important;
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
     font-family: Verdana, Arial, sans-serif !important;
     font-size: 12px !important;
     line-height: 20px !important;
@@ -995,7 +1022,7 @@
     font-size: 12px !important;
     font-weight: 700 !important;
     letter-spacing: 0 !important;
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
     background: transparent !important;
     border-radius: 0 !important;
     padding: 0 3px !important;
@@ -1005,15 +1032,15 @@
 
   html .post-actions > .rating:hover,
   html .post-actions > .replies:hover {
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
     text-decoration: underline !important;
   }
 
   /* Rating list (thumbs-up bar inside post body) */
   html .rating-list {
-    background: #232526 !important;
+    background: var(--nyx-panel) !important;
     border-radius: 0 !important;
-    border-bottom: 1px solid #0d0d0d !important;
+    border-bottom: 1px solid var(--nyx-row-divider) !important;
     padding: 4px 6px !important;
     margin: -5px -6px 5px -6px !important;
     font-family: Verdana, Arial, sans-serif !important;
@@ -1022,8 +1049,8 @@
 
   html .post-body {
     padding: 5px 6px !important;
-    background: #151515 !important;
-    color: #cccccc !important;
+    background: var(--nyx-surface) !important;
+    color: var(--nyx-text) !important;
     font-family: Verdana, Arial, sans-serif !important;
     font-size: 12px !important;
     font-weight: 400 !important;
@@ -1035,24 +1062,24 @@
     font-size: 12px !important;
     font-weight: 400 !important;
     line-height: 1.4 !important;
-    color: #cccccc !important;
+    color: var(--nyx-text) !important;
   }
 
   /* Regular content links inside prose (low specificity via :where so wrappers & mentions always win) */
   html .prose a:where(:not(.r):not(.rm):not([data-post-link])) {
-    color: #b60f0f !important;
+    color: var(--nyx-link-prose) !important;
   }
 
   html .prose a:where(:not(.r):not(.rm):not([data-post-link])):hover {
     text-decoration: underline;
   }
 
-  /* Clickable post wrappers in /last, friends & notifications render as normal post text (fixes img_7.png) */
+  /* Clickable post wrappers in /last, friends & notifications render as normal post text */
   html .post-titled .prose > a,
   html .post-friend .prose > a,
   html .toast-post .post-body > .prose > a,
   html .prose a[data-post-link] {
-    color: #cccccc !important;
+    color: var(--nyx-text) !important;
     font-weight: 400 !important;
     text-decoration: none !important;
   }
@@ -1061,67 +1088,67 @@
   html .post-friend .prose > a:hover,
   html .toast-post .post-body > .prose > a:hover,
   html .prose a[data-post-link]:hover {
-    color: #cccccc !important;
+    color: var(--nyx-text) !important;
     text-decoration: none !important;
   }
 
   html .post-title {
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
     font-family: Verdana, Arial, sans-serif !important;
     font-size: 12px !important;
     font-weight: 700 !important;
     margin-bottom: 3px !important;
   }
 
-  /* Reply mentions (e.g. QWWERTY:) match old Nyx: bold #d0eb6a, NOT red */
+  /* Reply mentions (e.g. QWWERTY:) match old Nyx: bold link color */
   html .prose a.r,
   html .prose a.rm {
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
     font-weight: 700 !important;
     text-decoration: none !important;
   }
 
   html .prose a.r:hover,
   html .prose a.rm:hover {
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
     text-decoration: underline !important;
   }
 
   html .prose blockquote {
-    border-left: 5px solid #333333 !important;
+    border-left: 5px solid var(--nyx-border) !important;
     padding-left: 7px !important;
     margin-left: 5px !important;
-    color: #cccccc !important;
+    color: var(--nyx-text) !important;
   }
 
   /* Classic Post Heat Header Backgrounds (.wr1..wr5) */
-  html .post.heat-1 .post-header { background: #3e3f46 !important; }
-  html .post.heat-2 .post-header { background: #484952 !important; }
-  html .post.heat-3 .post-header { background: #52525f !important; }
-  html .post.heat-4 .post-header { background: #5c5c6b !important; }
-  html .post.heat-5 .post-header { background: #666677 !important; }
+  html .post.heat-1 .post-header { background: var(--nyx-heat-1) !important; }
+  html .post.heat-2 .post-header { background: var(--nyx-heat-2) !important; }
+  html .post.heat-3 .post-header { background: var(--nyx-heat-3) !important; }
+  html .post.heat-4 .post-header { background: var(--nyx-heat-4) !important; }
+  html .post.heat-5 .post-header { background: var(--nyx-heat-5) !important; }
 
-  html .post.selected .post-header { background: #222222 !important; }
+  html .post.selected .post-header { background: var(--nyx-selected-hd) !important; }
   html .post.selected,
-  html .post.selected .post-body { background: #333333 !important; outline: none !important; }
+  html .post.selected .post-body { background: var(--nyx-selected-bg) !important; outline: none !important; }
 
   html .post.reminder .post-header,
-  html .post.preview .post-header { background: #484c4e !important; }
+  html .post.preview .post-header { background: var(--nyx-reminder-hd) !important; }
   html .post.reminder .post-body,
-  html .post.preview .post-body { background: #3b3b3b !important; }
+  html .post.preview .post-body { background: var(--nyx-reminder-bg) !important; }
 
-  html .post.replied .post-header { background: #343739 !important; }
-  html .post.replied .post-body { background: #272727 !important; }
+  html .post.replied .post-header { background: var(--nyx-replied-hd) !important; }
+  html .post.replied .post-body { background: var(--nyx-replied-bg) !important; }
 
   html .post.rated-positive .up,
   html .post.rated-negative .down {
     background: transparent !important;
     box-shadow: none !important;
-    color: #b60f0f !important;
+    color: var(--nyx-new) !important;
   }
 
   /* ==========================================================================
-     10. Classic Bottom-Right Notifications (collapsed img_5.png & popup img_2.png)
+     10. Classic Bottom-Right Notifications (collapsed & expanded popup)
      ========================================================================== */
   html .topbar-notifications {
     position: fixed !important;
@@ -1133,20 +1160,20 @@
     justify-content: center !important;
     padding: 5px 6px !important;
     margin: 0 !important;
-    background: #151515 !important;
-    border-top: 1px solid #333333 !important;
-    border-left: 1px solid #333333 !important;
+    background: var(--nyx-surface) !important;
+    border-top: 1px solid var(--nyx-border) !important;
+    border-left: 1px solid var(--nyx-border) !important;
     border-radius: 0 !important;
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
     text-decoration: none !important;
   }
 
   html .topbar-notifications:hover {
-    background: #2b2b2b !important;
+    background: var(--nyx-panel) !important;
   }
 
   html .topbar-notifications .icon-entypo {
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
     font-size: 14px !important;
   }
 
@@ -1157,8 +1184,8 @@
     min-width: 15px !important;
     height: auto !important;
     padding: 2px 4px !important;
-    background: #d0eb6a !important;
-    color: #000000 !important;
+    background: var(--nyx-notif-badge-bg) !important;
+    color: var(--nyx-notif-badge-text) !important;
     border-radius: 12px !important;
     font-family: Verdana, Arial, sans-serif !important;
     font-size: 10px !important;
@@ -1167,7 +1194,7 @@
     text-align: center !important;
   }
 
-  /* Expanded notification popup right above the bottom-right icon (matches img_2.png) */
+  /* Expanded notification popup right above the bottom-right icon */
   html #alert-container.toasts,
   html .toasts {
     position: fixed !important;
@@ -1188,11 +1215,11 @@
   }
 
   html .toast-post {
-    background: #151515 !important;
-    border: 1px solid #333333 !important;
+    background: var(--nyx-surface) !important;
+    border: 1px solid var(--nyx-border) !important;
     border-radius: 0 !important;
-    box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.5) !important;
-    color: #cccccc !important;
+    box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.35) !important;
+    color: var(--nyx-text) !important;
     font-family: Verdana, Arial, sans-serif !important;
     font-size: 12px !important;
   }
@@ -1207,7 +1234,7 @@
     border: 0 !important;
     margin: 0 !important;
     padding: 5px 6px !important;
-    background: #151515 !important;
+    background: var(--nyx-surface) !important;
   }
 
   html .toast-post .post-titled .post-avatar,
@@ -1222,7 +1249,7 @@
   }
 
   html .toast-post .post-body > .prose::after {
-    background: linear-gradient(transparent, #151515) !important;
+    background: linear-gradient(transparent, var(--nyx-surface)) !important;
   }
 
   html .toast-post .notification-replies,
@@ -1243,9 +1270,9 @@
     align-items: flex-start !important;
     gap: 5px !important;
     padding: 4px 0 !important;
-    border-top: 1px solid #262626 !important;
+    border-top: 1px solid var(--nyx-border-soft) !important;
     border-radius: 0 !important;
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
     font-family: Verdana, Arial, sans-serif !important;
     font-size: 12px !important;
     line-height: 1.4 !important;
@@ -1253,7 +1280,7 @@
   }
 
   html .toast-post .notification-replies .notification-group > a.reply:hover {
-    background: #1d1d1d !important;
+    background: var(--nyx-hover) !important;
   }
 
   html .toast-post .notification-replies .notification-group > a.reply .avatar,
@@ -1266,20 +1293,20 @@
 
   html .toast-post .notification-replies .text.prose,
   html .toast-post .notification-replies .text.prose a {
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
     font-size: 12px !important;
     font-weight: 400 !important;
   }
 
   html .toast-post .notification-thumbs {
-    border-top: 1px solid #262626 !important;
+    border-top: 1px solid var(--nyx-border-soft) !important;
     padding-top: 4px !important;
   }
 
   html .toast-post .notification-thumbs > .icon-pill {
     position: static !important;
     background: transparent !important;
-    color: #d0eb6a !important;
+    color: var(--nyx-link) !important;
     padding: 0 !important;
     margin-right: 4px !important;
   }
@@ -1289,23 +1316,23 @@
      ========================================================================== */
   html .dropdown-menu,
   html dialog.modal {
-    background: #151515 !important;
-    border: 1px solid #333333 !important;
+    background: var(--nyx-surface) !important;
+    border: 1px solid var(--nyx-border) !important;
     border-radius: 0 !important;
   }
 
   html .chat-window {
-    background: #151515 !important;
-    border: 1px solid #333333 !important;
+    background: var(--nyx-surface) !important;
+    border: 1px solid var(--nyx-border) !important;
     border-radius: 0 !important;
-    box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.4) !important;
+    box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.35) !important;
   }
 
   html .chat-header {
-    background: #232526 !important;
+    background: var(--nyx-panel) !important;
     padding: 4px 6px !important;
     margin: -5px -5px 4px -5px !important;
-    border-bottom: 1px solid #333333 !important;
+    border-bottom: 1px solid var(--nyx-border) !important;
   }
 
   html .chat-message {
@@ -1315,13 +1342,13 @@
   html .topics-tile,
   html .card,
   html .front-band {
-    background: #151515 !important;
-    border: 1px solid #333333 !important;
+    background: var(--nyx-surface) !important;
+    border: 1px solid var(--nyx-border) !important;
     border-radius: 0 !important;
   }
 
   html .topics-tile:hover {
-    border-color: #d0eb6a !important;
+    border-color: var(--nyx-link) !important;
   }
 
   html .badge {
@@ -1329,7 +1356,7 @@
   }
 
   html .badge-new {
-    background: #b60f0f !important;
-    color: #ffffff !important;
+    background: var(--nyx-new) !important;
+    color: var(--nyx-new-text) !important;
   }
 }

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Nyx.cz – Classic Style Toggle
 // @namespace    https://nyx.cz/
-// @version      1.4.1
-// @description  1-click přepínač mezi novým Nyxem (Catppuccin / jakýkoli skin) a přesným původním tmavým stylem s levým menu.
+// @version      1.5.0
+// @description  Přepínač mezi novým Nyxem a původním layoutem s levým menu + dropdown výběrem všech klasických i moderních palet.
 // @match        https://nyx.cz/*
 // @match        https://*.nyx.cz/*
 // @run-at       document-start
@@ -13,8 +13,11 @@
   'use strict';
 
   const STORAGE_KEY = 'nyx_classic_mode';
+  const PALETTE_KEY = 'nyx_classic_palette';
+  const LAST_PALETTE_KEY = 'nyx_classic_last_palette';
   const ROOT_CLASS = 'nyx-classic';
   const STYLE_ID = 'nyx-classic-style';
+  const PALETTE_MENU_ID = 'nyx-classic-palette-menu';
   const TOGGLE_BTN_ID = 'nyx-classic-toggle-btn';
   const TOGGLE_GUEST_ID = 'nyx-classic-toggle-item';
   const SIDEBAR_NEW_POSTS_ID = 'nyx-classic-new-posts-item';
@@ -22,15 +25,646 @@
   const TABS_RIGHT_ID = 'nyx-classic-tabs-right';
   const TOPBAR_USER_ID = 'nyx-classic-topbar-user';
 
-  // Exact classic Nyx CSS extracted from old nc.css + old.png, mapped to the new DOM.
+  // Complete palette definitions (exact archived dark & greymatter + all live Nyx skins)
+  const PALETTES = {
+    dark: {
+      label: 'Dark',
+      group: 'classic',
+      scheme: 'dark',
+      bg: '#151515',
+      surface: '#151515',
+      panel: '#232526',
+      panelHover: '#2b2d2f',
+      hover: '#1d1d1d',
+      text: '#cccccc',
+      muted: '#707275',
+      link: '#d0eb6a',
+      linkProse: '#b60f0f',
+      newColor: '#b60f0f',
+      newText: '#ffffff',
+      positive: '#0e7e17',
+      negative: '#b60f0f',
+      border: '#333333',
+      borderSoft: '#171819',
+      rowDivider: '#0d0d0d',
+      sep: '#444b2a',
+      menuBg: '#222222',
+      menuText: '#d0eb6a',
+      menuActive: '#444444',
+      menuBorder: '#d0eb6a',
+      blockHdBg: '#232526',
+      blockHdText: '#707275',
+      inputBg: '#2f2f2f',
+      inputFocus: '#3b3b3b',
+      inputBorder: '#555555',
+      btnTop: '#454545',
+      btnBot: '#313131',
+      btnTopHover: '#4f4f4f',
+      btnBotHover: '#3a3a3a',
+      btnBorder: '#555555',
+      btnText: '#cccccc',
+      btnActiveText: '#ffffff',
+      notifBadgeBg: '#d0eb6a',
+      notifBadgeText: '#000000',
+      heat: ['#3e3f46', '#484952', '#52525f', '#5c5c6b', '#666677'],
+      selectedHd: '#222222',
+      selectedBg: '#333333',
+      reminderHd: '#484c4e',
+      reminderBg: '#3b3b3b',
+      repliedHd: '#343739',
+      repliedBg: '#272727',
+    },
+    greymatter: {
+      label: 'Greymatter',
+      group: 'classic',
+      scheme: 'light',
+      bg: '#b6c0c0',
+      surface: '#b6c0c0',
+      panel: '#a8b4b4',
+      panelHover: '#9eaaaa',
+      hover: '#adb8b8',
+      text: '#000000',
+      muted: '#394648',
+      link: '#3b4f41',
+      linkProse: '#b60f0f',
+      newColor: '#b60f0f',
+      newText: '#ffffff',
+      positive: '#0e7e17',
+      negative: '#b60f0f',
+      border: '#7f9191',
+      borderSoft: '#96a5a5',
+      rowDivider: '#a4b0b0',
+      sep: '#5f6f66',
+      menuBg: '#656d6f',
+      menuText: '#ffffff',
+      menuActive: '#4e5658',
+      menuBorder: '#e1e6e0',
+      blockHdBg: '#656d6f',
+      blockHdText: '#ffffff',
+      inputBg: '#d1d8d8',
+      inputFocus: '#dde3e3',
+      inputBorder: '#7f9191',
+      btnTop: '#dbe1e1',
+      btnBot: '#c4cdcd',
+      btnTopHover: '#e4e9e9',
+      btnBotHover: '#ced6d6',
+      btnBorder: '#7f9191',
+      btnText: '#111111',
+      btnActiveText: '#000000',
+      notifBadgeBg: '#b60f0f',
+      notifBadgeText: '#ffffff',
+      heat: ['#c7cfcd', '#ced5d2', '#d4dbd6', '#dbe0db', '#e1e6e0'],
+      selectedHd: '#c4cecc',
+      selectedBg: '#e1e6e0',
+      reminderHd: '#cfd7d7',
+      reminderBg: '#dfe4e4',
+      repliedHd: '#b9c4c4',
+      repliedBg: '#c5cfcf',
+    },
+    forest: {
+      label: 'Forest',
+      group: 'classic',
+      scheme: 'light',
+      bg: '#b8b994',
+      surface: '#cecfae',
+      panel: '#c3c49f',
+      panelHover: '#b9ba94',
+      hover: '#c6c7a5',
+      text: '#121914',
+      muted: '#3b4c40',
+      link: '#233b2b',
+      linkProse: '#910a0c',
+      newColor: '#9b1916',
+      newText: '#ffffff',
+      positive: '#23602b',
+      negative: '#972627',
+      border: '#9c9d7d',
+      borderSoft: '#b0b18f',
+      rowDivider: '#bdbd9b',
+      sep: '#6b755c',
+      menuBg: '#617e6a',
+      menuText: '#ffffff',
+      menuActive: '#4c6754',
+      menuBorder: '#e4ece6',
+      blockHdBg: '#617e6a',
+      blockHdText: '#ffffff',
+      inputBg: '#dddec8',
+      inputFocus: '#e7e8d6',
+      inputBorder: '#8d8e6a',
+      btnTop: '#e2e3cf',
+      btnBot: '#cccdaf',
+      btnTopHover: '#eaebda',
+      btnBotHover: '#d5d6bb',
+      btnBorder: '#8d8e6a',
+      btnText: '#121914',
+      btnActiveText: '#000000',
+      notifBadgeBg: '#9b1916',
+      notifBadgeText: '#ffffff',
+      heat: ['#cbd1ae', '#d3d9b8', '#dbe0c2', '#e2e7cc', '#eaf0d6'],
+      selectedHd: '#d2d4b4',
+      selectedBg: '#e2e3c7',
+      reminderHd: '#dbd9ba',
+      reminderBg: '#e8e6c8',
+      repliedHd: '#cccdab',
+      repliedBg: '#d8d9b9',
+    },
+    office: {
+      label: 'Office',
+      group: 'classic',
+      scheme: 'light',
+      bg: '#f6f7f8',
+      surface: '#ffffff',
+      panel: '#f1f3f4',
+      panelHover: '#e6e9ec',
+      hover: '#f6f8fa',
+      text: '#1f2328',
+      muted: '#59636e',
+      link: '#0b57d0',
+      linkProse: '#0b57d0',
+      newColor: '#b3261e',
+      newText: '#ffffff',
+      positive: '#146c43',
+      negative: '#b3261e',
+      border: '#d0d7de',
+      borderSoft: '#e6e9ed',
+      rowDivider: '#ebedf0',
+      sep: '#9aa5b1',
+      menuBg: '#eceff1',
+      menuText: '#1f2328',
+      menuActive: '#dce7fa',
+      menuBorder: '#0b57d0',
+      blockHdBg: '#f1f3f4',
+      blockHdText: '#1f2328',
+      inputBg: '#ffffff',
+      inputFocus: '#ffffff',
+      inputBorder: '#b6bec7',
+      btnTop: '#ffffff',
+      btnBot: '#edf0f3',
+      btnTopHover: '#f8f9fa',
+      btnBotHover: '#e4e8ec',
+      btnBorder: '#c4cbd3',
+      btnText: '#1f2328',
+      btnActiveText: '#000000',
+      notifBadgeBg: '#b3261e',
+      notifBadgeText: '#ffffff',
+      heat: ['#edf3ef', '#e3eee7', '#d8e7de', '#cce0d4', '#bed8c9'],
+      selectedHd: '#e1ecfd',
+      selectedBg: '#eff5fe',
+      reminderHd: '#f5f2df',
+      reminderBg: '#fafaf0',
+      repliedHd: '#eaeef2',
+      repliedBg: '#f6f8fa',
+    },
+    catppuccin: {
+      label: 'Catppuccin',
+      group: 'modern',
+      scheme: 'dark',
+      bg: '#181825',
+      surface: '#1e1e2e',
+      panel: '#26263a',
+      panelHover: '#313244',
+      hover: '#242436',
+      text: '#cdd6f4',
+      muted: '#989eb7',
+      link: '#89b4fa',
+      linkProse: '#fab387',
+      newColor: '#f38ba8',
+      newText: '#181825',
+      positive: '#a6e3a1',
+      negative: '#eba0ac',
+      border: '#363749',
+      borderSoft: '#2a2b3c',
+      rowDivider: '#232334',
+      sep: '#585b70',
+      menuBg: '#11111b',
+      menuText: '#cdd6f4',
+      menuActive: '#2d2f3c',
+      menuBorder: '#cba6f7',
+      blockHdBg: '#313244',
+      blockHdText: '#cdd6f4',
+      inputBg: '#161622',
+      inputFocus: '#222234',
+      inputBorder: '#45475a',
+      btnTop: '#35364a',
+      btnBot: '#29293a',
+      btnTopHover: '#3f4158',
+      btnBotHover: '#333446',
+      btnBorder: '#45475a',
+      btnText: '#cdd6f4',
+      btnActiveText: '#ffffff',
+      notifBadgeBg: '#cba6f7',
+      notifBadgeText: '#11111b',
+      heat: ['#2c323a', '#343d44', '#3d494d', '#475657', '#526564'],
+      selectedHd: '#38324c',
+      selectedBg: '#2b2840',
+      reminderHd: '#3c3732',
+      reminderBg: '#34322f',
+      repliedHd: '#2e2d44',
+      repliedBg: '#252538',
+    },
+    gruvbox: {
+      label: 'Gruvbox',
+      group: 'modern',
+      scheme: 'dark',
+      bg: '#1d2021',
+      surface: '#282828',
+      panel: '#32302f',
+      panelHover: '#3c3836',
+      hover: '#302e2d',
+      text: '#e6d7b0',
+      muted: '#b0a08b',
+      link: '#87a99c',
+      linkProse: '#e78a4e',
+      newColor: '#ff7a66',
+      newText: '#1d2021',
+      positive: '#b8bb26',
+      negative: '#fc7a71',
+      border: '#45403d',
+      borderSoft: '#373433',
+      rowDivider: '#2e2c2b',
+      sep: '#665c54',
+      menuBg: '#3c3836',
+      menuText: '#ebdbb2',
+      menuActive: '#565049',
+      menuBorder: '#fabd2f',
+      blockHdBg: '#3c3836',
+      blockHdText: '#ebdbb2',
+      inputBg: '#1d2021',
+      inputFocus: '#2a2827',
+      inputBorder: '#5a524c',
+      btnTop: '#423e3b',
+      btnBot: '#333230',
+      btnTopHover: '#4d4844',
+      btnBotHover: '#3f3d38',
+      btnBorder: '#5a524c',
+      btnText: '#ebdbb2',
+      btnActiveText: '#fbf1c7',
+      notifBadgeBg: '#fabd2f',
+      notifBadgeText: '#1d2021',
+      heat: ['#383828', '#424228', '#4d4d29', '#58582a', '#65652d'],
+      selectedHd: '#483f2e',
+      selectedBg: '#3a3428',
+      reminderHd: '#353e3c',
+      reminderBg: '#2b3231',
+      repliedHd: '#3c3935',
+      repliedBg: '#312f2d',
+    },
+    onedark: {
+      label: 'One Dark',
+      group: 'modern',
+      scheme: 'dark',
+      bg: '#21252b',
+      surface: '#282c34',
+      panel: '#2e333c',
+      panelHover: '#353b45',
+      hover: '#2d323b',
+      text: '#bfc6d2',
+      muted: '#9da5b4',
+      link: '#61afef',
+      linkProse: '#ec878c',
+      newColor: '#f27c84',
+      newText: '#1b1e23',
+      positive: '#98c379',
+      negative: '#f27c84',
+      border: '#3b414d',
+      borderSoft: '#323741',
+      rowDivider: '#2e333b',
+      sep: '#5c6370',
+      menuBg: '#1b1e23',
+      menuText: '#c5ccd8',
+      menuActive: '#35383e',
+      menuBorder: '#61afef',
+      blockHdBg: '#333944',
+      blockHdText: '#d0d6e0',
+      inputBg: '#1d2026',
+      inputFocus: '#262a32',
+      inputBorder: '#4b5263',
+      btnTop: '#3c414b',
+      btnBot: '#31353d',
+      btnTopHover: '#464c58',
+      btnBotHover: '#3a3e47',
+      btnBorder: '#4b5263',
+      btnText: '#cfd6e2',
+      btnActiveText: '#ffffff',
+      notifBadgeBg: '#61afef',
+      notifBadgeText: '#1b1e23',
+      heat: ['#31383a', '#37413f', '#3e4a44', '#46544b', '#506154'],
+      selectedHd: '#344154',
+      selectedBg: '#2c3544',
+      reminderHd: '#3e3b34',
+      reminderBg: '#34322c',
+      repliedHd: '#343a46',
+      repliedBg: '#2d323d',
+    },
+    synthwave: {
+      label: 'Synthwave',
+      group: 'modern',
+      scheme: 'dark',
+      bg: '#1b1526',
+      surface: '#241b2f',
+      panel: '#2c2139',
+      panelHover: '#372a47',
+      hover: '#2b2038',
+      text: '#dcd7ec',
+      muted: '#a39cc4',
+      link: '#62d6e8',
+      linkProse: '#ff9d8a',
+      newColor: '#f97e72',
+      newText: '#150f1e',
+      positive: '#72f1b8',
+      negative: '#fe6570',
+      border: '#3f3257',
+      borderSoft: '#322743',
+      rowDivider: '#2a2038',
+      sep: '#665485',
+      menuBg: '#150f1e',
+      menuText: '#dcd7ec',
+      menuActive: '#332d3d',
+      menuBorder: '#ff7edb',
+      blockHdBg: '#34294f',
+      blockHdText: '#f1ecfb',
+      inputBg: '#18111f',
+      inputFocus: '#241a30',
+      inputBorder: '#54467a',
+      btnTop: '#3c314b',
+      btnBot: '#2f263a',
+      btnTopHover: '#473a59',
+      btnBotHover: '#3a3246',
+      btnBorder: '#54467a',
+      btnText: '#dcd7ec',
+      btnActiveText: '#ffffff',
+      notifBadgeBg: '#f47ed0',
+      notifBadgeText: '#150f1e',
+      heat: ['#2c303d', '#323f49', '#394f56', '#426063', '#4c7172'],
+      selectedHd: '#452b54',
+      selectedBg: '#342242',
+      reminderHd: '#403335',
+      reminderBg: '#352b2c',
+      repliedHd: '#342748',
+      repliedBg: '#2b213b',
+    },
+    payne: {
+      label: 'Payne',
+      group: 'modern',
+      scheme: 'light',
+      bg: '#d3d8dd',
+      surface: '#f1f3f4',
+      panel: '#e4e8ec',
+      panelHover: '#d9dfe4',
+      hover: '#e7ebee',
+      text: '#1f2a33',
+      muted: '#4f5d68',
+      link: '#004275',
+      linkProse: '#914a28',
+      newColor: '#a93a29',
+      newText: '#ffffff',
+      positive: '#367254',
+      negative: '#a43e2f',
+      border: '#afb9c2',
+      borderSoft: '#c5ccd3',
+      rowDivider: '#dfe3e7',
+      sep: '#7c8a96',
+      menuBg: '#536878',
+      menuText: '#ffffff',
+      menuActive: '#647a8b',
+      menuBorder: '#f0d4b0',
+      blockHdBg: '#536878',
+      blockHdText: '#ffffff',
+      inputBg: '#f5f6f7',
+      inputFocus: '#ffffff',
+      inputBorder: '#bfc9d2',
+      btnTop: '#f3f5f7',
+      btnBot: '#dde2e7',
+      btnTopHover: '#ffffff',
+      btnBotHover: '#e5e9ed',
+      btnBorder: '#aeb8c2',
+      btnText: '#1f2a33',
+      btnActiveText: '#000000',
+      notifBadgeBg: '#a93a29',
+      notifBadgeText: '#ffffff',
+      heat: ['#dde7e4', '#d1e0db', '#c3d7d0', '#b4cec5', '#a5c4b9'],
+      selectedHd: '#d8e3ec',
+      selectedBg: '#e6eef5',
+      reminderHd: '#e1dbd7',
+      reminderBg: '#ece7e3',
+      repliedHd: '#dfe4e9',
+      repliedBg: '#eaedf0',
+    },
+    linen: {
+      label: 'Linen',
+      group: 'modern',
+      scheme: 'light',
+      bg: '#d3d0c9',
+      surface: '#e7e5e0',
+      panel: '#dbd8d1',
+      panelHover: '#d1cdc4',
+      hover: '#dfdcd5',
+      text: '#241f1b',
+      muted: '#5b554e',
+      link: '#0f616f',
+      linkProse: '#934019',
+      newColor: '#a83724',
+      newText: '#ffffff',
+      positive: '#427225',
+      negative: '#a83724',
+      border: '#b9b4aa',
+      borderSoft: '#ccc8bf',
+      rowDivider: '#d8d4cc',
+      sep: '#8c857b',
+      menuBg: '#514c46',
+      menuText: '#ffffff',
+      menuActive: '#69635c',
+      menuBorder: '#d9b98c',
+      blockHdBg: '#514c46',
+      blockHdText: '#ffffff',
+      inputBg: '#ecebe9',
+      inputFocus: '#f5f4f2',
+      inputBorder: '#c9c4ba',
+      btnTop: '#f0eee9',
+      btnBot: '#dad6ce',
+      btnTopHover: '#f7f5f1',
+      btnBotHover: '#e2dfd8',
+      btnBorder: '#b9b4aa',
+      btnText: '#241f1b',
+      btnActiveText: '#000000',
+      notifBadgeBg: '#a83724',
+      notifBadgeText: '#ffffff',
+      heat: ['#d6dbcd', '#ccd4bf', '#c0ccb0', '#b4c4a0', '#a7bb90'],
+      selectedHd: '#d2dbdc',
+      selectedBg: '#e0e6e7',
+      reminderHd: '#e1d7c9',
+      reminderBg: '#e7dfd4',
+      repliedHd: '#d8d4cc',
+      repliedBg: '#e2dfd8',
+    },
+    dawn: {
+      label: 'Dawn',
+      group: 'modern',
+      scheme: 'light',
+      bg: '#eadccb',
+      surface: '#ffffff',
+      panel: '#f6efe9',
+      panelHover: '#ede3d9',
+      hover: '#f8f2ec',
+      text: '#575279',
+      muted: '#615d79',
+      link: '#6e5885',
+      linkProse: '#994a48',
+      newColor: '#a3546b',
+      newText: '#ffffff',
+      positive: '#407e89',
+      negative: '#a3546b',
+      border: '#c4bfc2',
+      borderSoft: '#d8d2d3',
+      rowDivider: '#ece4dc',
+      sep: '#9d95a6',
+      menuBg: '#286983',
+      menuText: '#faf4ed',
+      menuActive: '#357d99',
+      menuBorder: '#f2c9c6',
+      blockHdBg: '#286983',
+      blockHdText: '#faf4ed',
+      inputBg: '#f9f4ef',
+      inputFocus: '#ffffff',
+      inputBorder: '#cecacd',
+      btnTop: '#ffffff',
+      btnBot: '#efe6dd',
+      btnTopHover: '#fdfaf7',
+      btnBotHover: '#e8ddd2',
+      btnBorder: '#c4bfc2',
+      btnText: '#575279',
+      btnActiveText: '#312e47',
+      notifBadgeBg: '#a3546b',
+      notifBadgeText: '#ffffff',
+      heat: ['#eaf1f2', '#dde8ea', '#cfe0e3', '#c0d7db', '#b0ced4'],
+      selectedHd: '#e5eef2',
+      selectedBg: '#f2f7f9',
+      reminderHd: '#f6eadb',
+      reminderBg: '#fdf5eb',
+      repliedHd: '#efe7e0',
+      repliedBg: '#f9f4ef',
+    },
+  };
+
+  const PALETTE_ORDER = [
+    'dark',
+    'greymatter',
+    'forest',
+    'office',
+    'catppuccin',
+    'gruvbox',
+    'onedark',
+    'synthwave',
+    'payne',
+    'linen',
+    'dawn',
+  ];
+
+  function buildPaletteVarsCSS() {
+    return PALETTE_ORDER.map((id) => {
+      const p = PALETTES[id];
+      const selector =
+        id === 'dark'
+          ? 'html.nyx-classic, html.nyx-classic[data-nyx-palette="dark"]'
+          : `html.nyx-classic[data-nyx-palette="${id}"]`;
+      return `${selector} {
+  color-scheme: ${p.scheme} !important;
+  --nyx-bg: ${p.bg};
+  --nyx-surface: ${p.surface};
+  --nyx-panel: ${p.panel};
+  --nyx-panel-hover: ${p.panelHover};
+  --nyx-hover: ${p.hover};
+  --nyx-text: ${p.text};
+  --nyx-muted: ${p.muted};
+  --nyx-link: ${p.link};
+  --nyx-link-prose: ${p.linkProse};
+  --nyx-new: ${p.newColor};
+  --nyx-new-text: ${p.newText};
+  --nyx-positive: ${p.positive};
+  --nyx-negative: ${p.negative};
+  --nyx-border: ${p.border};
+  --nyx-border-soft: ${p.borderSoft};
+  --nyx-row-divider: ${p.rowDivider};
+  --nyx-sep: ${p.sep};
+  --nyx-menu-bg: ${p.menuBg};
+  --nyx-menu-text: ${p.menuText};
+  --nyx-menu-active: ${p.menuActive};
+  --nyx-menu-border: ${p.menuBorder};
+  --nyx-block-hd-bg: ${p.blockHdBg};
+  --nyx-block-hd-text: ${p.blockHdText};
+  --nyx-input-bg: ${p.inputBg};
+  --nyx-input-focus: ${p.inputFocus};
+  --nyx-input-border: ${p.inputBorder};
+  --nyx-btn-top: ${p.btnTop};
+  --nyx-btn-bot: ${p.btnBot};
+  --nyx-btn-top-hover: ${p.btnTopHover};
+  --nyx-btn-bot-hover: ${p.btnBotHover};
+  --nyx-btn-border: ${p.btnBorder};
+  --nyx-btn-text: ${p.btnText};
+  --nyx-btn-active-text: ${p.btnActiveText};
+  --nyx-notif-badge-bg: ${p.notifBadgeBg};
+  --nyx-notif-badge-text: ${p.notifBadgeText};
+  --nyx-heat-1: ${p.heat[0]};
+  --nyx-heat-2: ${p.heat[1]};
+  --nyx-heat-3: ${p.heat[2]};
+  --nyx-heat-4: ${p.heat[3]};
+  --nyx-heat-5: ${p.heat[4]};
+  --nyx-selected-hd: ${p.selectedHd};
+  --nyx-selected-bg: ${p.selectedBg};
+  --nyx-reminder-hd: ${p.reminderHd};
+  --nyx-reminder-bg: ${p.reminderBg};
+  --nyx-replied-hd: ${p.repliedHd};
+  --nyx-replied-bg: ${p.repliedBg};
+
+  /* Sync Nyx native CSS tokens so built-in widgets (editor, tooltips, tables) match */
+  --color-bg: ${p.bg};
+  --color-surface: ${p.surface};
+  --color-panel: ${p.panel};
+  --color-panel-soft: ${p.hover};
+  --color-text: ${p.text};
+  --color-text-muted: ${p.muted};
+  --color-icon-muted: ${p.muted};
+  --color-link: ${p.link};
+  --color-link-hover: ${p.link};
+  --color-link-prose: ${p.linkProse};
+  --color-accent: ${p.link};
+  --color-accent-soft: ${p.selectedBg};
+  --color-accent-border: ${p.menuBorder};
+  --color-new: ${p.newColor};
+  --color-positive: ${p.positive};
+  --color-negative: ${p.negative};
+  --color-border: ${p.border};
+  --color-border-soft: ${p.borderSoft};
+  --color-menu-bg: ${p.menuBg};
+  --color-menu-text: ${p.menuText};
+  --color-menu-hover: ${p.menuActive};
+  --color-menu-active: ${p.menuActive};
+  --color-menu-indicator: ${p.menuBorder};
+  --color-block-header-bg: ${p.blockHdBg};
+  --color-block-header-text: ${p.blockHdText};
+  --color-bar-bg: ${p.bg};
+  --color-input-bg: ${p.inputBg};
+  --color-input-border: ${p.inputBorder};
+  --color-btn-bg: ${p.btnBot};
+  --color-btn-border: ${p.btnBorder};
+  --color-btn-hover: ${p.btnTopHover};
+  --color-chip-bg: ${p.panel};
+  --color-reminder: ${p.reminderBg};
+  --color-thumb-up: ${p.newColor};
+  --color-thumb-down: ${p.newColor};
+  --color-thumb-up-soft: transparent;
+  --color-mobile-surface: ${p.surface};
+}`;
+    }).join('\n\n');
+  }
+
+  // Exact classic Nyx CSS using semantic --nyx-* tokens (100% identical to dark v1.4.1 on default palette).
   // Scoped strictly under `html.nyx-classic` so toggling OFF leaves new Nyx 100% untouched.
   const CLASSIC_CSS = `
 /* ==========================================================================
-   1. Classic Design Tokens (overrides Catppuccin / Payne / Dark / skin-auto)
+   1. Classic Structural Tokens & All Palette Definitions
    ========================================================================== */
 html.nyx-classic {
-  color-scheme: dark !important;
-
   --font-sans: Verdana, Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
@@ -68,64 +702,10 @@ html.nyx-classic {
   --heading-weight: 700;
   --menu-indicator-height: 0px;
   --post-gap: 0px;
-
-  --color-bg: #151515;
-  --color-surface: #151515;
-  --color-panel: #232526;
-  --color-panel-soft: #1c1d1e;
-  --color-text: #cccccc;
-  --color-text-muted: #707275;
-  --color-icon-muted: #707275;
-
-  --color-link: #d0eb6a;
-  --color-link-hover: #d0eb6a;
-  --color-link-prose: #b60f0f;
-  --color-accent: #d0eb6a;
-  --color-accent-soft: #333333;
-  --color-accent-border: #d0eb6a;
-
-  --color-new: #b60f0f;
-  --color-positive: #0e7e17;
-  --color-negative: #b60f0f;
-  --color-positive-soft: #1a2b1c;
-  --color-negative-soft: #2c1515;
-  --color-warning: #e0a040;
-  --color-warning-soft: #302818;
-  --color-focus: rgba(208, 235, 106, 0.35);
-
-  --color-border: #333333;
-  --color-border-soft: #171819;
-  --color-menu-bg: #222222;
-  --color-menu-text: #d0eb6a;
-  --color-menu-hover: #444444;
-  --color-menu-active: #444444;
-  --color-menu-indicator: #d0eb6a;
-  --color-block-header-bg: #232526;
-  --color-block-header-text: #707275;
-  --color-bar-bg: #151515;
-
-  --color-input-bg: #2f2f2f;
-  --color-input-border: #555555;
-  --color-btn-bg: #363636;
-  --color-btn-border: #555555;
-  --color-btn-hover: #454545;
-  --color-chip-bg: #232526;
-  --color-hover: rgba(255, 255, 255, 0.04);
-  --color-reminder: #3b3b3b;
-
-  --color-map-bg: #0c0f10;
-  --color-heat-1: #3e3f46;
-  --color-heat-2: #484952;
-  --color-heat-3: #52525f;
-  --color-heat-4: #5c5c6b;
-  --color-heat-5: #666677;
-  --color-thumb-up: #b60f0f;
-  --color-thumb-down: #b60f0f;
-  --color-thumb-up-soft: transparent;
-  --color-mobile-surface: #151515;
-
   --shadow-pop: 2px 2px 15px rgba(0, 0, 0, 0.4);
 }
+
+${buildPaletteVarsCSS()}
 
 /* ==========================================================================
    2. Base Typography, Backgrounds & Strip New Skin Decorations
@@ -137,8 +717,8 @@ html.nyx-classic {
 
 html.nyx-classic body {
   margin: 0 !important;
-  background-color: #151515 !important;
-  color: #cccccc !important;
+  background-color: var(--nyx-bg) !important;
+  color: var(--nyx-text) !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 12px !important;
   line-height: 1.4 !important;
@@ -165,7 +745,7 @@ html.nyx-classic :where(.block, .card:not(.prose *), .front-band, .topics-tile, 
 }
 
 html.nyx-classic a {
-  color: #d0eb6a;
+  color: var(--nyx-link);
   text-decoration: none;
 }
 
@@ -235,9 +815,9 @@ html.nyx-classic .post-avatar .avatar {
     box-sizing: border-box !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
-    background: #222222 !important;
+    background: var(--nyx-menu-bg) !important;
     background-image: none !important;
-    border-right: 1px solid #151515 !important;
+    border-right: 1px solid var(--nyx-border-soft) !important;
     z-index: 1001 !important;
     scrollbar-width: thin;
   }
@@ -264,7 +844,7 @@ html.nyx-classic .post-avatar .avatar {
     box-sizing: border-box !important;
     padding: 3px 6px !important;
     text-align: right !important;
-    color: #d0eb6a !important;
+    color: var(--nyx-menu-text) !important;
     font-size: 11px !important;
     font-weight: 400 !important;
     line-height: 1.4 !important;
@@ -299,10 +879,10 @@ html.nyx-classic .post-avatar .avatar {
   html.nyx-classic body > .menubar > .menubar-item.active > a,
   html.nyx-classic body > .menubar > .menubar-item > a:hover,
   html.nyx-classic body > .menubar > .menubar-item > button:hover {
-    background: #444444 !important;
-    border: 1px solid #d0eb6a !important;
+    background: var(--nyx-menu-active) !important;
+    border: 1px solid var(--nyx-menu-border) !important;
     box-shadow: none !important;
-    color: #d0eb6a !important;
+    color: var(--nyx-menu-text) !important;
   }
 
   /* Unread mail badge in sidebar */
@@ -310,8 +890,8 @@ html.nyx-classic .post-avatar .avatar {
     display: inline !important;
     margin-left: 3px !important;
     padding: 0 3px !important;
-    background: #b60f0f !important;
-    color: #ffffff !important;
+    background: var(--nyx-new) !important;
+    color: var(--nyx-new-text) !important;
     border-radius: 2px !important;
     font-size: 10px !important;
   }
@@ -337,7 +917,7 @@ html.nyx-classic .post-avatar .avatar {
     box-sizing: border-box !important;
     padding: 4px 4px !important;
     font-size: 11px !important;
-    color: #d0eb6a !important;
+    color: var(--nyx-menu-text) !important;
     border: 1px solid transparent !important;
     border-radius: 0 !important;
     background: transparent !important;
@@ -379,8 +959,8 @@ html.nyx-classic .post-avatar .avatar {
 
   html.nyx-classic body > .menubar .menubar-account > .dropdown-toggle:hover,
   html.nyx-classic body > .menubar .menubar-account.shown > .dropdown-toggle {
-    background: #444444 !important;
-    border: 1px solid #d0eb6a !important;
+    background: var(--nyx-menu-active) !important;
+    border: 1px solid var(--nyx-menu-border) !important;
   }
 
   html.nyx-classic body > .menubar .menubar-account > .dropdown-menu {
@@ -389,10 +969,10 @@ html.nyx-classic .post-avatar .avatar {
     right: auto !important;
     top: auto !important;
     bottom: 6px !important;
-    border: 1px solid #333333 !important;
+    border: 1px solid var(--nyx-border) !important;
     border-radius: 0 !important;
-    background: #151515 !important;
-    box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.5) !important;
+    background: var(--nyx-surface) !important;
+    box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.35) !important;
     z-index: 1002 !important;
   }
 
@@ -428,17 +1008,17 @@ html.nyx-classic .post-avatar .avatar {
     text-align: center !important;
     font-size: 11px !important;
     font-weight: 700 !important;
-    color: #ffffff !important;
-    background: #b60f0f !important;
-    border: 1px solid #b60f0f !important;
+    color: var(--nyx-new-text) !important;
+    background: var(--nyx-new) !important;
+    border: 1px solid var(--nyx-new) !important;
     border-radius: 0 !important;
     cursor: pointer !important;
   }
 
   html.nyx-classic body > .menubar > #${SIDEBAR_NEW_POSTS_ID} > button:hover {
-    background: #cf1414 !important;
-    border-color: #d0eb6a !important;
-    color: #ffffff !important;
+    filter: brightness(1.1);
+    border-color: var(--nyx-menu-border) !important;
+    color: var(--nyx-new-text) !important;
   }
 }
 
@@ -460,7 +1040,7 @@ html.nyx-classic .page > .topbar:has(> .topbar-end) {
   margin-inline: 0 !important;
   padding: 3px 5px !important;
   min-height: 26px !important;
-  background: #151515 !important;
+  background: var(--nyx-bg) !important;
   border: 0 !important;
   border-radius: 0 !important;
 }
@@ -476,7 +1056,7 @@ html.nyx-classic .page > .topbar > .topbar-mail {
 
 html.nyx-classic .page > .topbar > #${TOPBAR_USER_ID} + .topbar-mail:not(:empty) {
   padding-left: 8px !important;
-  border-left: 1px solid #333333 !important;
+  border-left: 1px solid var(--nyx-border) !important;
 }
 
 html.nyx-classic .page > .topbar > .topbar-search {
@@ -497,8 +1077,8 @@ html.nyx-classic .topbar-search .form-control {
   height: 22px !important;
   padding: 2px 6px !important;
   font-size: 11px !important;
-  background: #2f2f2f !important;
-  border: 1px solid #555555 !important;
+  background: var(--nyx-input-bg) !important;
+  border: 1px solid var(--nyx-input-border) !important;
   border-radius: 3px !important;
 }
 
@@ -518,7 +1098,7 @@ html.nyx-classic #${TOPBAR_USER_ID} {
   padding: 0 !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 12px !important;
-  color: #cccccc !important;
+  color: var(--nyx-text) !important;
 }
 
 html.nyx-classic #${TOPBAR_USER_ID} .nyx-topbar-avatar {
@@ -532,12 +1112,12 @@ html.nyx-classic #${TOPBAR_USER_ID} .nyx-topbar-avatar {
 
 html.nyx-classic #${TOPBAR_USER_ID} .nyx-topbar-nick {
   font-weight: 700 !important;
-  color: #cccccc !important;
+  color: var(--nyx-text) !important;
 }
 
 html.nyx-classic #${TOPBAR_USER_ID} .nyx-topbar-clock {
   font-weight: 300 !important;
-  color: #cccccc !important;
+  color: var(--nyx-text) !important;
   font-variant-numeric: tabular-nums !important;
 }
 
@@ -547,7 +1127,7 @@ html.nyx-classic .page > .tabs {
   height: auto !important;
   min-height: 22px !important;
   align-items: center !important;
-  background: #222222 !important;
+  background: var(--nyx-menu-bg) !important;
   border: 0 !important;
   border-radius: 0 !important;
 }
@@ -599,6 +1179,12 @@ html.nyx-classic #${TABS_RIGHT_ID} .topbar-end {
   flex: none !important;
 }
 
+html.nyx-classic #${TABS_RIGHT_ID} .topbar-friends .dropdown-toggle {
+  color: var(--nyx-menu-text) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
 html.nyx-classic #${TABS_RIGHT_ID} .dropdown {
   position: relative !important;
 }
@@ -631,7 +1217,7 @@ html.nyx-classic .tab label {
   justify-content: flex-end;
   font-size: 11px !important;
   font-weight: 400 !important;
-  color: #d0eb6a !important;
+  color: var(--nyx-menu-text) !important;
   border: 1px solid transparent !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -641,10 +1227,10 @@ html.nyx-classic .tab label {
 html.nyx-classic .tab.active a,
 html.nyx-classic .tab a:hover,
 html.nyx-classic .tab label:hover {
-  background: #444444 !important;
-  border: 1px solid #d0eb6a !important;
+  background: var(--nyx-menu-active) !important;
+  border: 1px solid var(--nyx-menu-border) !important;
   box-shadow: none !important;
-  color: #d0eb6a !important;
+  color: var(--nyx-menu-text) !important;
 }
 
 /* ==========================================================================
@@ -663,47 +1249,47 @@ html.nyx-classic #discussion-main {
 }
 
 html.nyx-classic .block {
-  background: #151515 !important;
-  border: 1px solid #333333 !important;
+  background: var(--nyx-surface) !important;
+  border: 1px solid var(--nyx-border) !important;
   border-radius: 0 !important;
 }
 
 html.nyx-classic .block-header {
   padding: 6px 8px !important;
-  background: #232526 !important;
-  color: #707275 !important;
-  border-bottom: 1px solid #333333 !important;
+  background: var(--nyx-block-hd-bg) !important;
+  color: var(--nyx-block-hd-text) !important;
+  border-bottom: 1px solid var(--nyx-border) !important;
   font-size: 12px !important;
   font-weight: 700 !important;
   border-radius: 0 !important;
 }
 
 html.nyx-classic .block-header a {
-  color: #707275 !important;
+  color: var(--nyx-block-hd-text) !important;
 }
 
 html.nyx-classic .block-header a:hover {
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
 }
 
-/* Toolbar / filter bar block (matches old.png #232526 box) */
+/* Toolbar / filter bar block */
 html.nyx-classic .block:has(> .toolbar),
 html.nyx-classic .block:has(> form > .toolbar),
 html.nyx-classic .filter-bar {
-  background: #232526 !important;
-  border: 1px solid #333333 !important;
+  background: var(--nyx-panel) !important;
+  border: 1px solid var(--nyx-border) !important;
   border-radius: 0 !important;
 }
 
 html.nyx-classic .toolbar {
   padding: 5px 8px !important;
   gap: 6px 10px !important;
-  background: #232526 !important;
+  background: var(--nyx-panel) !important;
 }
 
 html.nyx-classic .toolbar-sticky {
-  background: #232526 !important;
-  border-bottom: 1px solid #333333 !important;
+  background: var(--nyx-panel) !important;
+  border-bottom: 1px solid var(--nyx-border) !important;
   border-radius: 0 !important;
 }
 
@@ -719,37 +1305,37 @@ html.nyx-classic button.btn {
   font-size: 11px !important;
   font-weight: 400 !important;
   line-height: 1.4 !important;
-  color: #cccccc !important;
-  background: linear-gradient(0deg, #313131, #454545) !important;
-  border: 1px solid #555555 !important;
+  color: var(--nyx-btn-text) !important;
+  background: linear-gradient(0deg, var(--nyx-btn-bot), var(--nyx-btn-top)) !important;
+  border: 1px solid var(--nyx-btn-border) !important;
   border-radius: 3px !important;
   box-shadow: none !important;
 }
 
 html.nyx-classic .btn:hover:where(:not(:disabled):not(.disabled)) {
-  background: linear-gradient(0deg, #3a3a3a, #4f4f4f) !important;
-  color: #ffffff !important;
+  background: linear-gradient(0deg, var(--nyx-btn-bot-hover), var(--nyx-btn-top-hover)) !important;
+  color: var(--nyx-btn-active-text) !important;
 }
 
 html.nyx-classic .btn.active,
 html.nyx-classic .btn:active,
 html.nyx-classic .btn:has(> input:checked) {
-  background: linear-gradient(180deg, #313131, #454545) !important;
-  border-color: #555555 !important;
-  color: #ffffff !important;
-  box-shadow: inset 1px 1px 1px 0 rgba(0, 0, 0, 0.25) !important;
+  background: linear-gradient(180deg, var(--nyx-btn-bot), var(--nyx-btn-top)) !important;
+  border-color: var(--nyx-btn-border) !important;
+  color: var(--nyx-btn-active-text) !important;
+  box-shadow: inset 1px 1px 1px 0 rgba(0, 0, 0, 0.2) !important;
 }
 
 html.nyx-classic .btn-primary {
-  background: linear-gradient(0deg, #313131, #454545) !important;
-  border-color: #d0eb6a !important;
-  color: #d0eb6a !important;
+  background: linear-gradient(0deg, var(--nyx-btn-bot), var(--nyx-btn-top)) !important;
+  border-color: var(--nyx-link) !important;
+  color: var(--nyx-link) !important;
 }
 
 html.nyx-classic .btn-danger {
-  background: linear-gradient(0deg, #3a1919, #522222) !important;
-  border-color: #b60f0f !important;
-  color: #cccccc !important;
+  background: linear-gradient(0deg, var(--nyx-btn-bot), var(--nyx-btn-top)) !important;
+  border-color: var(--nyx-negative) !important;
+  color: var(--nyx-negative) !important;
 }
 
 html.nyx-classic .btn-group > :is(.btn, .form-control):not(:first-child),
@@ -770,9 +1356,9 @@ html.nyx-classic select.form-control {
   padding: 3px 5px !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 11px !important;
-  color: #cccccc !important;
-  background-color: #2f2f2f !important;
-  border: 1px solid #555555 !important;
+  color: var(--nyx-text) !important;
+  background-color: var(--nyx-input-bg) !important;
+  border: 1px solid var(--nyx-input-border) !important;
   border-radius: 3px !important;
   box-shadow: inset 2px 5px 5px 1px rgba(0, 0, 0, 0.05) !important;
 }
@@ -782,15 +1368,15 @@ html.nyx-classic textarea.form-control {
 }
 
 html.nyx-classic .form-control:focus {
-  background-color: #3b3b3b !important;
-  border-color: #777777 !important;
+  background-color: var(--nyx-input-focus) !important;
+  border-color: var(--nyx-link) !important;
   outline: none !important;
 }
 
 html.nyx-classic input[type="checkbox"],
 html.nyx-classic input[type="radio"] {
   border-radius: 2px !important;
-  accent-color: #d0eb6a;
+  accent-color: var(--nyx-link);
 }
 
 html.nyx-classic input[type="radio"] {
@@ -798,20 +1384,20 @@ html.nyx-classic input[type="radio"] {
 }
 
 /* ==========================================================================
-   7. Bookmarks / History / Discussion Lists (matches old.png)
+   7. Bookmarks / History / Discussion Lists
    ========================================================================== */
 html.nyx-classic .block:has(> .list),
 html.nyx-classic .block:has(> form > .list) {
   border-color: transparent !important;
-  background: #151515 !important;
+  background: var(--nyx-surface) !important;
 }
 
 html.nyx-classic .list-group {
   padding: 6px 8px !important;
-  background: #232526 !important;
-  color: #cccccc !important;
-  border-top: 1px solid #171819 !important;
-  border-bottom: 1px solid #171819 !important;
+  background: var(--nyx-panel) !important;
+  color: var(--nyx-text) !important;
+  border-top: 1px solid var(--nyx-border-soft) !important;
+  border-bottom: 1px solid var(--nyx-border-soft) !important;
   font-size: 12px !important;
   font-weight: 700 !important;
   letter-spacing: 0 !important;
@@ -822,25 +1408,25 @@ html.nyx-classic .list-item {
   min-height: 24px !important;
   padding: 2px 6px !important;
   column-gap: 6px !important;
-  background: #151515;
+  background: var(--nyx-surface);
 }
 
 html.nyx-classic .list-item + .list-item {
-  border-top: 1px solid #0d0d0d !important;
+  border-top: 1px solid var(--nyx-row-divider) !important;
 }
 
 html.nyx-classic .list-item:hover {
-  background: #1d1d1d !important;
+  background: var(--nyx-hover) !important;
   background-image: none !important;
 }
 
 html.nyx-classic .list-name {
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
   font-size: 12px !important;
   line-height: 1.4 !important;
 }
 
-/* Inline counts right next to discussion title (matches old.png: "5 NOVÝCH | 🔗") */
+/* Inline counts right next to discussion title ("5 NOVÝCH | 🔗") */
 html.nyx-classic .list-inline-meta .list-item :is(.counts, .list-meta),
 html.nyx-classic .list-item > .counts {
   margin-left: 0 !important;
@@ -851,7 +1437,7 @@ html.nyx-classic .list-item > .counts {
 }
 
 html.nyx-classic .counts .count-new {
-  color: #b60f0f !important;
+  color: var(--nyx-new) !important;
   font-weight: 400 !important;
   text-transform: uppercase !important;
   letter-spacing: 0 !important;
@@ -859,19 +1445,19 @@ html.nyx-classic .counts .count-new {
 
 html.nyx-classic .counts .count-links,
 html.nyx-classic .counts .count-images {
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
 }
 
 html.nyx-classic .counts .count-links .icon-entypo,
 html.nyx-classic .counts .count-images .icon-entypo {
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
 }
 
 html.nyx-classic .counts .count-links::before,
 html.nyx-classic .counts .count-images::before,
 html.nyx-classic .counts .count-replies::before {
   content: "| ";
-  color: #444b2a;
+  color: var(--nyx-sep);
   margin-right: 2px;
 }
 
@@ -907,8 +1493,8 @@ html.nyx-classic body.page-capped #new-posts.pinned {
   min-height: 50px !important;
   margin: 0 !important;
   padding: 0 !important;
-  background: #232526 !important;
-  border: 1px solid #333333 !important;
+  background: var(--nyx-panel) !important;
+  border: 1px solid var(--nyx-border) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   cursor: pointer !important;
@@ -916,7 +1502,7 @@ html.nyx-classic body.page-capped #new-posts.pinned {
 }
 
 html.nyx-classic #new-posts:hover:where(:not(:disabled)) {
-  background: #2b2d2f !important;
+  background: var(--nyx-panel-hover) !important;
 }
 
 /* Red +X rectangle on left, exact same 40x50 size as post avatars */
@@ -943,10 +1529,10 @@ html.nyx-classic #new-posts .badge-new {
   min-width: 40px !important;
   padding: 0 !important;
   margin: 0 !important;
-  background: #b60f0f !important;
-  color: #ffffff !important;
+  background: var(--nyx-new) !important;
+  color: var(--nyx-new-text) !important;
   border-radius: 0 !important;
-  border-right: 1px solid #171819 !important;
+  border-right: 1px solid var(--nyx-border-soft) !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 13px !important;
   font-weight: 700 !important;
@@ -999,7 +1585,7 @@ html.nyx-classic #new-posts.pinned .new-posts-action .icon-up-bold {
 }
 
 /* ==========================================================================
-   9. Classic Posts (.post → old .w / .wi / .wh / .wc, matches img_5.png)
+   9. Classic Posts (.post → old .w / .wi / .wh / .wc)
    ========================================================================== */
 html.nyx-classic .block:has(> .posts-container) {
   background: transparent !important;
@@ -1016,8 +1602,8 @@ html.nyx-classic .post {
   column-gap: 0 !important;
   padding: 0 !important;
   min-height: 50px !important;
-  background: #151515 !important;
-  border: 1px solid #333333 !important;
+  background: var(--nyx-surface) !important;
+  border: 1px solid var(--nyx-border) !important;
   box-shadow: none !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 12px !important;
@@ -1029,20 +1615,20 @@ html.nyx-classic .post {
   html.nyx-classic .posts-container > .post + .post {
     margin-top: 0 !important;
     margin-bottom: 12px !important;
-    border-top: 1px solid #333333 !important;
+    border-top: 1px solid var(--nyx-border) !important;
   }
 }
 
 @media (max-width: 639.98px) {
   html.nyx-classic .post + .post {
-    border-top: 1px solid #333333 !important;
+    border-top: 1px solid var(--nyx-border) !important;
   }
 }
 
 html.nyx-classic .post-avatar {
   grid-row: span 2 !important;
-  background: #232526 !important;
-  border-right: 1px solid #171819 !important;
+  background: var(--nyx-panel) !important;
+  border-right: 1px solid var(--nyx-border-soft) !important;
   padding: 0 !important;
 }
 
@@ -1052,9 +1638,9 @@ html.nyx-classic .post-avatar .avatar {
   display: block;
 }
 
-/* Uniform 12px Verdana header: author (#d0eb6a bold), time (#ccc bold), activity (400), +X & replies (#d0eb6a bold) */
+/* Uniform 12px Verdana header: author (link bold), time (text bold), activity (400), +X & replies (link bold) */
 html.nyx-classic .post-header {
-  background: #232526 !important;
+  background: var(--nyx-panel) !important;
   padding: 1px 5px !important;
   min-height: 20px !important;
   line-height: 20px !important;
@@ -1065,7 +1651,7 @@ html.nyx-classic .post-header {
 }
 
 html.nyx-classic .post-author {
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-weight: 700 !important;
   font-size: 12px !important;
@@ -1073,7 +1659,7 @@ html.nyx-classic .post-author {
 
 html.nyx-classic .post-time,
 html.nyx-classic .post-time > a {
-  color: #cccccc !important;
+  color: var(--nyx-text) !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 12px !important;
   font-weight: 700 !important;
@@ -1086,7 +1672,7 @@ html.nyx-classic .post.new {
 
 html.nyx-classic .post.new .post-time,
 html.nyx-classic .post.new .post-time > a {
-  color: #b60f0f !important;
+  color: var(--nyx-new) !important;
 }
 
 /* Strip pill chrome from activity/presence in header; keep clean 12px Verdana regular */
@@ -1099,7 +1685,7 @@ html.nyx-classic .post-header .activity {
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 12px !important;
   font-weight: 400 !important;
-  color: #707275 !important;
+  color: var(--nyx-muted) !important;
   line-height: 20px !important;
   height: auto !important;
 }
@@ -1112,7 +1698,7 @@ html.nyx-classic .post-presence > .activity > .status-dot {
   margin-top: 6px !important;
 }
 
-/* Right-side post header actions: +X rating, "X odpovědí", icons – all 12px Verdana bold #d0eb6a */
+/* Right-side post header actions: +X rating, "X odpovědí", icons – all 12px Verdana bold link color */
 html.nyx-classic .post-actions {
   gap: 3px !important;
   font-family: Verdana, Arial, sans-serif !important;
@@ -1124,7 +1710,7 @@ html.nyx-classic .post-actions > a:where(:not(.btn)) {
   height: 20px !important;
   padding: 0 2px !important;
   border-radius: 0 !important;
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 12px !important;
   line-height: 20px !important;
@@ -1137,7 +1723,7 @@ html.nyx-classic .post:is(.heat-1, .heat-2, .heat-3, .heat-4, .heat-5) .post-act
   font-size: 12px !important;
   font-weight: 700 !important;
   letter-spacing: 0 !important;
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
   background: transparent !important;
   border-radius: 0 !important;
   padding: 0 3px !important;
@@ -1147,15 +1733,15 @@ html.nyx-classic .post:is(.heat-1, .heat-2, .heat-3, .heat-4, .heat-5) .post-act
 
 html.nyx-classic .post-actions > .rating:hover,
 html.nyx-classic .post-actions > .replies:hover {
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
   text-decoration: underline !important;
 }
 
 /* Rating list (thumbs-up bar inside post body) */
 html.nyx-classic .rating-list {
-  background: #232526 !important;
+  background: var(--nyx-panel) !important;
   border-radius: 0 !important;
-  border-bottom: 1px solid #0d0d0d !important;
+  border-bottom: 1px solid var(--nyx-row-divider) !important;
   padding: 4px 6px !important;
   margin: -5px -6px 5px -6px !important;
   font-family: Verdana, Arial, sans-serif !important;
@@ -1164,8 +1750,8 @@ html.nyx-classic .rating-list {
 
 html.nyx-classic .post-body {
   padding: 5px 6px !important;
-  background: #151515 !important;
-  color: #cccccc !important;
+  background: var(--nyx-surface) !important;
+  color: var(--nyx-text) !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 12px !important;
   font-weight: 400 !important;
@@ -1177,24 +1763,24 @@ html.nyx-classic .prose {
   font-size: 12px !important;
   font-weight: 400 !important;
   line-height: 1.4 !important;
-  color: #cccccc !important;
+  color: var(--nyx-text) !important;
 }
 
 /* Regular content links inside prose (low specificity via :where so wrappers & mentions always win) */
 html.nyx-classic .prose a:where(:not(.r):not(.rm):not([data-post-link])) {
-  color: #b60f0f !important;
+  color: var(--nyx-link-prose) !important;
 }
 
 html.nyx-classic .prose a:where(:not(.r):not(.rm):not([data-post-link])):hover {
   text-decoration: underline;
 }
 
-/* Clickable post wrappers in /last, friends & notifications render as normal post text (fixes img_7.png) */
+/* Clickable post wrappers in /last, friends & notifications render as normal post text */
 html.nyx-classic .post-titled .prose > a,
 html.nyx-classic .post-friend .prose > a,
 html.nyx-classic .toast-post .post-body > .prose > a,
 html.nyx-classic .prose a[data-post-link] {
-  color: #cccccc !important;
+  color: var(--nyx-text) !important;
   font-weight: 400 !important;
   text-decoration: none !important;
 }
@@ -1203,67 +1789,67 @@ html.nyx-classic .post-titled .prose > a:hover,
 html.nyx-classic .post-friend .prose > a:hover,
 html.nyx-classic .toast-post .post-body > .prose > a:hover,
 html.nyx-classic .prose a[data-post-link]:hover {
-  color: #cccccc !important;
+  color: var(--nyx-text) !important;
   text-decoration: none !important;
 }
 
 html.nyx-classic .post-title {
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 12px !important;
   font-weight: 700 !important;
   margin-bottom: 3px !important;
 }
 
-/* Reply mentions (e.g. QWWERTY:) match old Nyx: bold #d0eb6a, NOT red */
+/* Reply mentions (e.g. QWWERTY:) match old Nyx: bold link color */
 html.nyx-classic .prose a.r,
 html.nyx-classic .prose a.rm {
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
   font-weight: 700 !important;
   text-decoration: none !important;
 }
 
 html.nyx-classic .prose a.r:hover,
 html.nyx-classic .prose a.rm:hover {
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
   text-decoration: underline !important;
 }
 
 html.nyx-classic .prose blockquote {
-  border-left: 5px solid #333333 !important;
+  border-left: 5px solid var(--nyx-border) !important;
   padding-left: 7px !important;
   margin-left: 5px !important;
-  color: #cccccc !important;
+  color: var(--nyx-text) !important;
 }
 
 /* Classic Post Heat Header Backgrounds (.wr1..wr5) */
-html.nyx-classic .post.heat-1 .post-header { background: #3e3f46 !important; }
-html.nyx-classic .post.heat-2 .post-header { background: #484952 !important; }
-html.nyx-classic .post.heat-3 .post-header { background: #52525f !important; }
-html.nyx-classic .post.heat-4 .post-header { background: #5c5c6b !important; }
-html.nyx-classic .post.heat-5 .post-header { background: #666677 !important; }
+html.nyx-classic .post.heat-1 .post-header { background: var(--nyx-heat-1) !important; }
+html.nyx-classic .post.heat-2 .post-header { background: var(--nyx-heat-2) !important; }
+html.nyx-classic .post.heat-3 .post-header { background: var(--nyx-heat-3) !important; }
+html.nyx-classic .post.heat-4 .post-header { background: var(--nyx-heat-4) !important; }
+html.nyx-classic .post.heat-5 .post-header { background: var(--nyx-heat-5) !important; }
 
-html.nyx-classic .post.selected .post-header { background: #222222 !important; }
+html.nyx-classic .post.selected .post-header { background: var(--nyx-selected-hd) !important; }
 html.nyx-classic .post.selected,
-html.nyx-classic .post.selected .post-body { background: #333333 !important; outline: none !important; }
+html.nyx-classic .post.selected .post-body { background: var(--nyx-selected-bg) !important; outline: none !important; }
 
 html.nyx-classic .post.reminder .post-header,
-html.nyx-classic .post.preview .post-header { background: #484c4e !important; }
+html.nyx-classic .post.preview .post-header { background: var(--nyx-reminder-hd) !important; }
 html.nyx-classic .post.reminder .post-body,
-html.nyx-classic .post.preview .post-body { background: #3b3b3b !important; }
+html.nyx-classic .post.preview .post-body { background: var(--nyx-reminder-bg) !important; }
 
-html.nyx-classic .post.replied .post-header { background: #343739 !important; }
-html.nyx-classic .post.replied .post-body { background: #272727 !important; }
+html.nyx-classic .post.replied .post-header { background: var(--nyx-replied-hd) !important; }
+html.nyx-classic .post.replied .post-body { background: var(--nyx-replied-bg) !important; }
 
 html.nyx-classic .post.rated-positive .up,
 html.nyx-classic .post.rated-negative .down {
   background: transparent !important;
   box-shadow: none !important;
-  color: #b60f0f !important;
+  color: var(--nyx-new) !important;
 }
 
 /* ==========================================================================
-   10. Classic Bottom-Right Notifications (collapsed img_5.png & popup img_2.png)
+   10. Classic Bottom-Right Notifications (collapsed & expanded popup)
    ========================================================================== */
 html.nyx-classic .topbar-notifications {
   position: fixed !important;
@@ -1275,20 +1861,20 @@ html.nyx-classic .topbar-notifications {
   justify-content: center !important;
   padding: 5px 6px !important;
   margin: 0 !important;
-  background: #151515 !important;
-  border-top: 1px solid #333333 !important;
-  border-left: 1px solid #333333 !important;
+  background: var(--nyx-surface) !important;
+  border-top: 1px solid var(--nyx-border) !important;
+  border-left: 1px solid var(--nyx-border) !important;
   border-radius: 0 !important;
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
   text-decoration: none !important;
 }
 
 html.nyx-classic .topbar-notifications:hover {
-  background: #2b2b2b !important;
+  background: var(--nyx-panel) !important;
 }
 
 html.nyx-classic .topbar-notifications .icon-entypo {
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
   font-size: 14px !important;
 }
 
@@ -1299,8 +1885,8 @@ html.nyx-classic .topbar-notifications .badge {
   min-width: 15px !important;
   height: auto !important;
   padding: 2px 4px !important;
-  background: #d0eb6a !important;
-  color: #000000 !important;
+  background: var(--nyx-notif-badge-bg) !important;
+  color: var(--nyx-notif-badge-text) !important;
   border-radius: 12px !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 10px !important;
@@ -1309,7 +1895,7 @@ html.nyx-classic .topbar-notifications .badge {
   text-align: center !important;
 }
 
-/* Expanded notification popup right above the bottom-right icon (matches img_2.png) */
+/* Expanded notification popup right above the bottom-right icon */
 html.nyx-classic #alert-container.toasts,
 html.nyx-classic .toasts {
   position: fixed !important;
@@ -1330,11 +1916,11 @@ html.nyx-classic body.chat-open .toasts {
 }
 
 html.nyx-classic .toast-post {
-  background: #151515 !important;
-  border: 1px solid #333333 !important;
+  background: var(--nyx-surface) !important;
+  border: 1px solid var(--nyx-border) !important;
   border-radius: 0 !important;
-  box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.5) !important;
-  color: #cccccc !important;
+  box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.35) !important;
+  color: var(--nyx-text) !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 12px !important;
 }
@@ -1349,7 +1935,7 @@ html.nyx-classic .toast-post .post {
   border: 0 !important;
   margin: 0 !important;
   padding: 5px 6px !important;
-  background: #151515 !important;
+  background: var(--nyx-surface) !important;
 }
 
 html.nyx-classic .toast-post .post-titled .post-avatar,
@@ -1364,7 +1950,7 @@ html.nyx-classic .toast-post .post-body {
 }
 
 html.nyx-classic .toast-post .post-body > .prose::after {
-  background: linear-gradient(transparent, #151515) !important;
+  background: linear-gradient(transparent, var(--nyx-surface)) !important;
 }
 
 html.nyx-classic .toast-post .notification-replies,
@@ -1385,9 +1971,9 @@ html.nyx-classic .toast-post .notification-replies .notification-group > a.reply
   align-items: flex-start !important;
   gap: 5px !important;
   padding: 4px 0 !important;
-  border-top: 1px solid #262626 !important;
+  border-top: 1px solid var(--nyx-border-soft) !important;
   border-radius: 0 !important;
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 12px !important;
   line-height: 1.4 !important;
@@ -1395,7 +1981,7 @@ html.nyx-classic .toast-post .notification-replies .notification-group > a.reply
 }
 
 html.nyx-classic .toast-post .notification-replies .notification-group > a.reply:hover {
-  background: #1d1d1d !important;
+  background: var(--nyx-hover) !important;
 }
 
 html.nyx-classic .toast-post .notification-replies .notification-group > a.reply .avatar,
@@ -1408,20 +1994,20 @@ html.nyx-classic .toast-post .notification-thumbs .avatar {
 
 html.nyx-classic .toast-post .notification-replies .text.prose,
 html.nyx-classic .toast-post .notification-replies .text.prose a {
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
   font-size: 12px !important;
   font-weight: 400 !important;
 }
 
 html.nyx-classic .toast-post .notification-thumbs {
-  border-top: 1px solid #262626 !important;
+  border-top: 1px solid var(--nyx-border-soft) !important;
   padding-top: 4px !important;
 }
 
 html.nyx-classic .toast-post .notification-thumbs > .icon-pill {
   position: static !important;
   background: transparent !important;
-  color: #d0eb6a !important;
+  color: var(--nyx-link) !important;
   padding: 0 !important;
   margin-right: 4px !important;
 }
@@ -1431,23 +2017,23 @@ html.nyx-classic .toast-post .notification-thumbs > .icon-pill {
    ========================================================================== */
 html.nyx-classic .dropdown-menu,
 html.nyx-classic dialog.modal {
-  background: #151515 !important;
-  border: 1px solid #333333 !important;
+  background: var(--nyx-surface) !important;
+  border: 1px solid var(--nyx-border) !important;
   border-radius: 0 !important;
 }
 
 html.nyx-classic .chat-window {
-  background: #151515 !important;
-  border: 1px solid #333333 !important;
+  background: var(--nyx-surface) !important;
+  border: 1px solid var(--nyx-border) !important;
   border-radius: 0 !important;
-  box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.4) !important;
+  box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.35) !important;
 }
 
 html.nyx-classic .chat-header {
-  background: #232526 !important;
+  background: var(--nyx-panel) !important;
   padding: 4px 6px !important;
   margin: -5px -5px 4px -5px !important;
-  border-bottom: 1px solid #333333 !important;
+  border-bottom: 1px solid var(--nyx-border) !important;
 }
 
 html.nyx-classic .chat-message {
@@ -1457,13 +2043,13 @@ html.nyx-classic .chat-message {
 html.nyx-classic .topics-tile,
 html.nyx-classic .card,
 html.nyx-classic .front-band {
-  background: #151515 !important;
-  border: 1px solid #333333 !important;
+  background: var(--nyx-surface) !important;
+  border: 1px solid var(--nyx-border) !important;
   border-radius: 0 !important;
 }
 
 html.nyx-classic .topics-tile:hover {
-  border-color: #d0eb6a !important;
+  border-color: var(--nyx-link) !important;
 }
 
 html.nyx-classic .badge {
@@ -1471,8 +2057,8 @@ html.nyx-classic .badge {
 }
 
 html.nyx-classic .badge-new {
-  background: #b60f0f !important;
-  color: #ffffff !important;
+  background: var(--nyx-new) !important;
+  color: var(--nyx-new-text) !important;
 }
 
 /* ==========================================================================
@@ -1535,27 +2121,152 @@ html.nyx-classic #${JUMP_UNREAD_ID} {
   right: 8px !important;
   bottom: 34px !important;
   padding: 5px 8px !important;
-  background: #232526 !important;
-  color: #d0eb6a !important;
-  border: 1px solid #d0eb6a !important;
+  background: var(--nyx-panel) !important;
+  color: var(--nyx-link) !important;
+  border: 1px solid var(--nyx-link) !important;
   border-radius: 0 !important;
-  box-shadow: 2px 2px 12px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 2px 2px 12px rgba(0, 0, 0, 0.4) !important;
   font-family: Verdana, Arial, sans-serif !important;
   font-size: 12px !important;
   font-weight: 700 !important;
 }
 
 html.nyx-classic #${JUMP_UNREAD_ID}:hover {
-  background: #333333 !important;
-  color: #d0eb6a !important;
+  background: var(--nyx-panel-hover) !important;
+  color: var(--nyx-link) !important;
 }
 
 html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
-  background: #b60f0f !important;
-  color: #ffffff !important;
+  background: var(--nyx-new) !important;
+  color: var(--nyx-new-text) !important;
   border-radius: 0 !important;
   padding: 1px 4px !important;
   font-size: 11px !important;
+}
+
+/* ==========================================================================
+   13. Palette Selector Dropdown inside Usermenu (works in New & Classic)
+   ========================================================================== */
+#${PALETTE_MENU_ID} {
+  position: relative;
+}
+
+#${PALETTE_MENU_ID} > .nyx-palette-trigger {
+  justify-content: flex-start;
+}
+
+#${PALETTE_MENU_ID} .nyx-palette-current {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  opacity: 0.9;
+}
+
+#${PALETTE_MENU_ID} .nyx-palette-caret {
+  margin-left: 4px;
+  font-size: 10px;
+  color: var(--color-icon-muted);
+  transition: transform 120ms ease;
+}
+
+#${PALETTE_MENU_ID}.is-open .nyx-palette-caret {
+  transform: rotate(90deg);
+}
+
+#${PALETTE_MENU_ID} .nyx-palette-list {
+  display: none;
+  margin: 2px 6px 4px 6px;
+  padding: 4px 0;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--color-panel-soft, rgba(128, 128, 128, 0.08));
+  border: 1px solid var(--color-border);
+  border-radius: var(--r-sm, 4px);
+}
+
+#${PALETTE_MENU_ID}.is-open .nyx-palette-list {
+  display: block;
+}
+
+#${PALETTE_MENU_ID} .nyx-palette-group {
+  padding: 4px 10px 2px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+#${PALETTE_MENU_ID} .nyx-palette-group + .nyx-palette-opt {
+  margin-top: 1px;
+}
+
+#${PALETTE_MENU_ID} .nyx-palette-opt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 10px;
+  background: transparent;
+  border: 0;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+#${PALETTE_MENU_ID} .nyx-palette-opt:hover {
+  background: var(--color-hover, rgba(255, 255, 255, 0.08));
+}
+
+#${PALETTE_MENU_ID} .nyx-palette-opt.is-active {
+  font-weight: 700;
+  color: var(--color-link);
+}
+
+#${PALETTE_MENU_ID} .nyx-palette-check {
+  width: 12px;
+  flex: none;
+  text-align: center;
+  font-size: 11px;
+}
+
+#${PALETTE_MENU_ID} .nyx-palette-swatches {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+  flex: none;
+}
+
+#${PALETTE_MENU_ID} .nyx-palette-swatch {
+  width: 10px;
+  height: 10px;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  box-sizing: border-box;
+}
+
+/* Guest fallback palette dropdown in menubar */
+#${TOGGLE_GUEST_ID} {
+  position: relative;
+}
+
+#${TOGGLE_GUEST_ID} .nyx-palette-list {
+  position: fixed;
+  top: 38px;
+  right: 8px;
+  width: 220px;
+  z-index: 1005;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+}
+
+html.nyx-classic #${TOGGLE_GUEST_ID} .nyx-palette-list {
+  top: auto;
+  right: auto;
+  left: 82px;
+  bottom: 6px;
 }
 `;
 
@@ -1565,21 +2276,43 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
   let firstPostObserver = null;
   let observedFirstPost = null;
 
-  function isClassicEnabled() {
+  function getActivePalette() {
     try {
-      return localStorage.getItem(STORAGE_KEY) === '1';
+      const saved = localStorage.getItem(PALETTE_KEY);
+      if (saved === 'off') return 'off';
+      if (saved && Object.prototype.hasOwnProperty.call(PALETTES, saved)) return saved;
+      // Backward compatibility with v1.0–v1.4 nyx_classic_mode
+      return localStorage.getItem(STORAGE_KEY) === '1' ? 'dark' : 'off';
     } catch {
-      return false;
+      return 'off';
     }
   }
 
-  function setClassicEnabled(enabled) {
+  function getLastPalette() {
     try {
-      localStorage.setItem(STORAGE_KEY, enabled ? '1' : '0');
+      const last = localStorage.getItem(LAST_PALETTE_KEY);
+      if (last && Object.prototype.hasOwnProperty.call(PALETTES, last)) return last;
+    } catch {
+      // ignore
+    }
+    return 'dark';
+  }
+
+  function setActivePalette(paletteId) {
+    const valid =
+      paletteId === 'off' || Object.prototype.hasOwnProperty.call(PALETTES, paletteId)
+        ? paletteId
+        : 'off';
+    try {
+      localStorage.setItem(PALETTE_KEY, valid);
+      localStorage.setItem(STORAGE_KEY, valid === 'off' ? '0' : '1');
+      if (valid !== 'off') {
+        localStorage.setItem(LAST_PALETTE_KEY, valid);
+      }
     } catch {
       // ignore storage errors
     }
-    applyState(enabled);
+    applyPalette(valid);
   }
 
   function ensureStyleElement() {
@@ -1593,19 +2326,32 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
     return style;
   }
 
-  function updateToggleLabel(enabled) {
-    const btn =
-      document.getElementById(TOGGLE_BTN_ID) ||
-      document.querySelector(`#${TOGGLE_GUEST_ID} > button`);
-    if (!btn) return;
-    const label = btn.querySelector('.nyx-toggle-label, b');
-    if (label) {
-      label.textContent = enabled ? 'nový styl' : 'původní styl';
+  function updatePaletteMenuUI(paletteId) {
+    const isClassic = paletteId !== 'off';
+    const p = isClassic ? PALETTES[paletteId] : null;
+
+    const trigger = document.getElementById(TOGGLE_BTN_ID);
+    if (trigger) {
+      const label = trigger.querySelector('.nyx-toggle-label');
+      const current = trigger.querySelector('.nyx-palette-current');
+      if (label) label.textContent = 'classic styl';
+      if (current) current.textContent = p ? p.label : 'vypnuto';
+      trigger.title = 'Vybrat klasické téma / přepnout na nový Nyx (Alt+Shift+N)';
     }
-    btn.title = enabled
-      ? 'Přepnout zpět na nový Nyx (Alt+Shift+N)'
-      : 'Přepnout do původního stylu Nyxu (Alt+Shift+N)';
-    btn.setAttribute('aria-pressed', String(enabled));
+
+    const guestBtn = document.querySelector(`#${TOGGLE_GUEST_ID} > button`);
+    if (guestBtn) {
+      const b = guestBtn.querySelector('b');
+      if (b) b.textContent = p ? p.label.toLowerCase() : 'classic';
+    }
+
+    document.querySelectorAll('.nyx-palette-opt').forEach((opt) => {
+      const active = opt.dataset.palette === paletteId;
+      opt.classList.toggle('is-active', active);
+      opt.setAttribute('aria-checked', String(active));
+      const check = opt.querySelector('.nyx-palette-check');
+      if (check) check.textContent = active ? '✓' : '';
+    });
   }
 
   // Ensure full username fits on 1 line in the left sidebar (shrinks font if needed)
@@ -1615,7 +2361,6 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
     const label = toggle.querySelector('.btn-label');
     if (!label) return;
 
-    // Reset inline overrides first (also restores native state when Classic is OFF)
     label.style.fontSize = '';
     toggle.style.gap = '';
 
@@ -1632,10 +2377,16 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
     }
   }
 
-  function applyState(enabled) {
+  function applyPalette(paletteId) {
     ensureStyleElement();
+    const enabled = paletteId !== 'off' && Object.prototype.hasOwnProperty.call(PALETTES, paletteId);
     document.documentElement.classList.toggle(ROOT_CLASS, enabled);
-    updateToggleLabel(enabled);
+    if (enabled) {
+      document.documentElement.dataset.nyxPalette = paletteId;
+    } else {
+      delete document.documentElement.dataset.nyxPalette;
+    }
+    updatePaletteMenuUI(enabled ? paletteId : 'off');
     if (document.body) {
       requestAnimationFrame(() => {
         fitAccountUsername();
@@ -1645,32 +2396,115 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
     }
   }
 
-  function toggleClassic() {
-    // Close account dropdown cleanly if it was open
+  function closeAccountDropdown() {
     const accountDropdown = document.querySelector('body > .menubar .menubar-account.shown');
     if (accountDropdown) {
       accountDropdown.classList.remove('shown');
       const toggle = accountDropdown.querySelector('.dropdown-toggle');
       if (toggle) toggle.setAttribute('aria-expanded', 'false');
     }
-    setClassicEnabled(!document.documentElement.classList.contains(ROOT_CLASS));
+    const menu = document.getElementById(PALETTE_MENU_ID) || document.getElementById(TOGGLE_GUEST_ID);
+    if (menu) {
+      menu.classList.remove('is-open');
+      const trig = menu.querySelector('[aria-expanded]');
+      if (trig) trig.setAttribute('aria-expanded', 'false');
+    }
   }
 
-  // Point 3: Place style toggle inside usermenu between "nastavení" and "soubory" with icon
-  function injectToggleButton() {
-    if (document.getElementById(TOGGLE_BTN_ID) || document.getElementById(TOGGLE_GUEST_ID)) {
+  function toggleClassicShortcut() {
+    const current = getActivePalette();
+    closeAccountDropdown();
+    setActivePalette(current === 'off' ? getLastPalette() : 'off');
+  }
+
+  function buildPaletteListElement() {
+    const list = document.createElement('div');
+    list.className = 'nyx-palette-list';
+    list.setAttribute('role', 'menu');
+
+    const makeOption = (id, label, swatches) => {
+      const opt = document.createElement('button');
+      opt.type = 'button';
+      opt.className = 'nyx-palette-opt';
+      opt.dataset.palette = id;
+      opt.setAttribute('role', 'menuitemradio');
+
+      const swHtml = swatches
+        ? `<span class="nyx-palette-swatches">${swatches
+            .map((c) => `<span class="nyx-palette-swatch" style="background:${c}"></span>`)
+            .join('')}</span>`
+        : '';
+
+      opt.innerHTML =
+        `<span class="nyx-palette-check" aria-hidden="true"></span>` +
+        `<span>${label}</span>` +
+        swHtml;
+
+      opt.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeAccountDropdown();
+        setActivePalette(id);
+      });
+      return opt;
+    };
+
+    const makeGroup = (title) => {
+      const g = document.createElement('div');
+      g.className = 'nyx-palette-group';
+      g.textContent = title;
+      return g;
+    };
+
+    // 1. Native New Nyx (Classic OFF)
+    list.appendChild(makeOption('off', 'Nový Nyx (vypnuto)', null));
+
+    // 2. Classic Nyx palettes
+    list.appendChild(makeGroup('Klasické palety'));
+    PALETTE_ORDER.filter((id) => PALETTES[id].group === 'classic').forEach((id) => {
+      const p = PALETTES[id];
+      list.appendChild(makeOption(id, p.label, [p.bg, p.menuBg, p.link]));
+    });
+
+    // 3. Modern Nyx palettes in classic layout
+    list.appendChild(makeGroup('Moderní palety'));
+    PALETTE_ORDER.filter((id) => PALETTES[id].group === 'modern').forEach((id) => {
+      const p = PALETTES[id];
+      list.appendChild(makeOption(id, p.label, [p.bg, p.menuBg, p.link]));
+    });
+
+    return list;
+  }
+
+  // Place palette dropdown inside usermenu between "nastavení" and "soubory" with icon
+  function injectPaletteDropdown() {
+    if (document.getElementById(PALETTE_MENU_ID) || document.getElementById(TOGGLE_GUEST_ID)) {
       return;
     }
 
     const dropdownMenu = document.querySelector('body > .menubar .menubar-account > .dropdown-menu');
     if (dropdownMenu) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = TOGGLE_BTN_ID;
-      btn.className = 'dropdown-item';
-      btn.innerHTML =
-        '<span class="icon-entypo icon-window" aria-hidden="true"></span><span class="nyx-toggle-label"></span>';
-      btn.addEventListener('click', toggleClassic);
+      const wrap = document.createElement('div');
+      wrap.id = PALETTE_MENU_ID;
+
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.id = TOGGLE_BTN_ID;
+      trigger.className = 'dropdown-item nyx-palette-trigger';
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.innerHTML =
+        '<span class="icon-entypo icon-window" aria-hidden="true"></span>' +
+        '<span class="nyx-toggle-label">classic styl</span>' +
+        '<span class="nyx-palette-current"></span>' +
+        '<span class="nyx-palette-caret" aria-hidden="true">▸</span>';
+
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = wrap.classList.toggle('is-open');
+        trigger.setAttribute('aria-expanded', String(open));
+      });
+
+      wrap.appendChild(trigger);
+      wrap.appendChild(buildPaletteListElement());
 
       const items = Array.from(dropdownMenu.querySelectorAll('a.dropdown-item, button.dropdown-item'));
       const settingsItem = items.find(
@@ -1685,14 +2519,14 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
       );
 
       if (settingsItem && settingsItem.parentNode === dropdownMenu) {
-        settingsItem.insertAdjacentElement('afterend', btn);
+        settingsItem.insertAdjacentElement('afterend', wrap);
       } else if (filesItem && filesItem.parentNode === dropdownMenu) {
-        filesItem.insertAdjacentElement('beforebegin', btn);
+        filesItem.insertAdjacentElement('beforebegin', wrap);
       } else {
-        dropdownMenu.appendChild(btn);
+        dropdownMenu.appendChild(wrap);
       }
 
-      updateToggleLabel(isClassicEnabled());
+      updatePaletteMenuUI(getActivePalette());
       return;
     }
 
@@ -1706,9 +2540,23 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
 
     const btn = document.createElement('button');
     btn.type = 'button';
+    btn.setAttribute('aria-expanded', 'false');
     btn.innerHTML = '<span class="icon-entypo icon-window" aria-hidden="true"></span><b></b>';
-    btn.addEventListener('click', toggleClassic);
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = li.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(open));
+    });
+
     li.appendChild(btn);
+    li.appendChild(buildPaletteListElement());
+
+    document.addEventListener('click', (e) => {
+      if (!li.contains(e.target)) {
+        li.classList.remove('is-open');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    });
 
     const guestItem = menubar.querySelector('.menubar-guest');
     if (guestItem) {
@@ -1717,10 +2565,10 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
       menubar.appendChild(li);
     }
 
-    updateToggleLabel(isClassicEnabled());
+    updatePaletteMenuUI(getActivePalette());
   }
 
-  // Point 4: Sidebar +X indicator above usermenu when first post is not visible
+  // Sidebar +X indicator above usermenu when first post is not visible
   function ensureSidebarNewPostsItem() {
     let li = document.getElementById(SIDEBAR_NEW_POSTS_ID);
     if (li) return li;
@@ -1847,7 +2695,9 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
   }
 
   function initDiscussionObserver() {
-    const main = document.getElementById('discussion-main') || document.querySelector('.posts-container')?.parentElement;
+    const main =
+      document.getElementById('discussion-main') ||
+      document.querySelector('.posts-container')?.parentElement;
     if (!main) return;
 
     // Preserve scroll position when clicking the inline #new-posts bar directly
@@ -1974,7 +2824,6 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
       if (holder) holder.remove();
       topbar.classList.remove('nyx-topbar-merged');
 
-      // On discussions in Classic desktop mode, append single-line user avatar + bold nick + thin HH:MM:SS on right
       if (isClassicDesktop && document.body && document.body.classList.contains('l-discussion')) {
         ensureTopbarUserInfo(topbar);
       } else {
@@ -1993,7 +2842,7 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
     const unread = Array.from(document.querySelectorAll('.posts-container > .post.new'));
     if (unread.length === 0) return;
 
-    const target = unread[unread.length - 1]; // chronologically 1st unread post (oldest .post.new)
+    const target = unread[unread.length - 1];
     const postsContainer = document.querySelector('.posts-container');
 
     let btn = null;
@@ -2073,7 +2922,6 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
       }
     };
 
-    // Check now, after next frame, after window.load (images/embeds), and on container resize before user scrolls
     onLayoutCheck();
     requestAnimationFrame(onLayoutCheck);
     window.addEventListener('load', onLayoutCheck, { once: true });
@@ -2089,15 +2937,15 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
   }
 
   // 1. Apply immediately at document-start (prevents FOUC!)
-  applyState(isClassicEnabled());
+  applyPalette(getActivePalette());
 
   // 2. Finalize DOM setup once ready
   const onReady = () => {
     const style = ensureStyleElement();
     if (document.head) {
-      document.head.appendChild(style); // ensure last child in <head>
+      document.head.appendChild(style);
     }
-    injectToggleButton();
+    injectPaletteDropdown();
     fitAccountUsername();
     syncTopbarLayout();
     initDiscussionObserver();
@@ -2116,23 +2964,23 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
     syncSidebarNewPosts();
   });
 
-  // 3. Keyboard shortcut: Alt + Shift + N
+  // 3. Keyboard shortcut: Alt + Shift + N (toggle New Nyx ↔ last active classic palette)
   window.addEventListener('keydown', (e) => {
     if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyN') {
       e.preventDefault();
-      toggleClassic();
+      toggleClassicShortcut();
     }
   });
 
   // 4. Sync state across open tabs
   window.addEventListener('storage', (e) => {
-    if (e.key === STORAGE_KEY) {
-      applyState(e.newValue === '1');
+    if (e.key === PALETTE_KEY || e.key === STORAGE_KEY) {
+      applyPalette(getActivePalette());
     }
   });
 
   // 5. Optional Violentmonkey/Tampermonkey menu command
   if (typeof GM_registerMenuCommand === 'function') {
-    GM_registerMenuCommand('Přepnout Classic / Nový Nyx (Alt+Shift+N)', toggleClassic);
+    GM_registerMenuCommand('Přepnout Classic / Nový Nyx (Alt+Shift+N)', toggleClassicShortcut);
   }
 })();
