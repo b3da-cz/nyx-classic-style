@@ -1,8 +1,10 @@
-# Ignore everything by default (screenshots, old assets, etc.)
+# Ignore everything by default (scratch screenshots, old assets, etc.)
 *
 
-# Keep gitignore, notes, and new classic style assets
+# Keep repo docs, previews, and new classic style assets
 !.gitignore
+!README.md
 !nyx.md
+!preview-*.png
 !nyx-classic*.js
 !nyx-classic*.css
