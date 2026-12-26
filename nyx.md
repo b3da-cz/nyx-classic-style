@@ -104,3 +104,12 @@ V adresáři `nyx/` jsou připraveny dvě varianty (sdílející stejnou sadu p�
 - **Upozornění na nové odpovědi vpravo dole (`img_5.png` sbalené & `img_2.png` rozbalené):**
   - `.topbar-notifications` přesunuto v Classic módu fixně do pravého dolního rohu (`right: 0; bottom: 0; #151515`, rámeček `#333`, ikona `#d0eb6a`, kulatý žlutozelený badge `#d0eb6a` s černým číslem).
   - Rozbalené notifikace (`#alert-container.toasts` / `.toast-post`) posazené těsně nad ikonu (`right: 6px; bottom: 32px`), v kompaktním `#151515` rámečku `1px solid #333` bez zaoblení, s názvem diskuze v `#d0eb6a` a odpověďmi `.reply` s `20×25` hranatým avatarem a `#d0eb6a` textem.
+
+---
+
+## 7. Floating tlačítko „Na první nepřečtený“ (v1.3)
+
+- Nový i starý Nyx sice nativně vytváří `#jump-to-new` (`Na první nový` cílící na nejstarší `.post.new`), ale v CSS ho na desktopu skrývá (`@media (min-width: 640px) { #jump-to-new { display: none } }`), maže ho při prvním scrollu (`{ once: true }`) a při výpočtu pozice zapomíná přičíst `window.scrollY`.
+- V `nyx-classic-toggle.user.js` je proto nativní `#jump-to-new` nahrazeno vlastním floating fixed tlačítkem `#nyx-classic-jump-unread` vpravo dole (v Classic módu posazeným nad ikonou notifikací `bottom: 34px; right: 8px`, při otevřeném chatu odsunutým vlevo; funguje i v novém vzhledu):
+  - Zobrazí se při otevření diskuze (`body.l-discussion`), která obsahuje `.post.new`, včetně počtu nepřečtených.
+  - Po kliknutí okamžitě přeskočí bez animace (`behavior: 'instant'`) na chronologicky první nepřečtený příspěvek (nejstarší `.post.new`) a tlačítko zmizí (stejně tak při ručním odscrollování až na něj).

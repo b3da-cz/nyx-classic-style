@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Nyx.cz – Classic Style Toggle
 // @namespace    https://nyx.cz/
-// @version      1.2.0
+// @version      1.3.0
 // @description  1-click přepínač mezi novým Nyxem (Catppuccin / jakýkoli skin) a přesným původním tmavým stylem s levým menu.
 // @match        https://nyx.cz/*
 // @match        https://*.nyx.cz/*
@@ -18,6 +18,7 @@
   const TOGGLE_BTN_ID = 'nyx-classic-toggle-btn';
   const TOGGLE_GUEST_ID = 'nyx-classic-toggle-item';
   const SIDEBAR_NEW_POSTS_ID = 'nyx-classic-new-posts-item';
+  const JUMP_UNREAD_ID = 'nyx-classic-jump-unread';
 
   // Exact classic Nyx CSS extracted from old nc.css + old.png, mapped to the new DOM.
   // Scoped strictly under `html.nyx-classic` so toggling OFF leaves new Nyx 100% untouched.
@@ -1344,6 +1345,89 @@ html.nyx-classic .badge-new {
   background: #b60f0f !important;
   color: #ffffff !important;
 }
+
+/* ==========================================================================
+   12. Floating Bottom-Right "Na první nepřečtený" Button (New & Classic)
+   ========================================================================== */
+#jump-to-new {
+  display: none !important;
+}
+
+#${JUMP_UNREAD_ID} {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1001;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--color-panel, #26263a);
+  color: var(--color-text, #cdd6f4);
+  border: 1px solid var(--color-accent, #cba6f7);
+  border-radius: var(--r, 6px);
+  box-shadow: var(--shadow-pop, 2px 2px 15px rgba(0, 0, 0, 0.45));
+  font-family: var(--font-sans, sans-serif);
+  font-size: var(--fs-sm, 12px);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+#${JUMP_UNREAD_ID}:hover {
+  background: var(--color-btn-hover, #333446);
+}
+
+#${JUMP_UNREAD_ID} .nyx-jump-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  padding: 1px 5px;
+  background: var(--color-new, #b60f0f);
+  color: var(--color-surface, #ffffff);
+  border-radius: var(--r-pill, 999px);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+body.chat-open #${JUMP_UNREAD_ID} {
+  right: calc(var(--chat-w, 260px) + 18px) !important;
+}
+
+@media (max-width: 639.98px) {
+  body.menubar-bottom #${JUMP_UNREAD_ID} {
+    bottom: calc(var(--menubar-h, 52px) + 10px);
+  }
+}
+
+html.nyx-classic #${JUMP_UNREAD_ID} {
+  right: 8px !important;
+  bottom: 34px !important;
+  padding: 5px 8px !important;
+  background: #232526 !important;
+  color: #d0eb6a !important;
+  border: 1px solid #d0eb6a !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 12px rgba(0, 0, 0, 0.5) !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+html.nyx-classic #${JUMP_UNREAD_ID}:hover {
+  background: #333333 !important;
+  color: #d0eb6a !important;
+}
+
+html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
+  background: #b60f0f !important;
+  color: #ffffff !important;
+  border-radius: 0 !important;
+  padding: 1px 4px !important;
+  font-size: 11px !important;
+}
 `;
 
   let pendingLoadAction = null; // { mode: 'scroll-unread' } | { mode: 'preserve', scrollY: number }
@@ -1670,6 +1754,55 @@ html.nyx-classic .badge-new {
     observer.observe(main, { childList: true, subtree: true, characterData: true });
   }
 
+  // Floating fixed bottom-right button when opening a discussion with unread posts
+  function initJumpToFirstUnread() {
+    if (!document.body || !document.body.classList.contains('l-discussion')) return;
+    if (document.getElementById(JUMP_UNREAD_ID)) return;
+
+    const unread = Array.from(document.querySelectorAll('.posts-container > .post.new'));
+    if (unread.length === 0) return;
+
+    const target = unread[unread.length - 1]; // chronologically 1st unread post (oldest .post.new)
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = JUMP_UNREAD_ID;
+    btn.title = 'Přejít na první nepřečtený příspěvek';
+    btn.innerHTML =
+      `<span class="icon-entypo icon-down-bold" aria-hidden="true"></span>` +
+      `<span>Na první nepřečtený</span>` +
+      `<span class="nyx-jump-count">${unread.length}</span>`;
+
+    const cleanup = () => {
+      window.removeEventListener('scroll', onScroll);
+      if (btn.parentNode) btn.remove();
+    };
+
+    const onScroll = () => {
+      if (!target.isConnected || !target.classList.contains('new')) {
+        cleanup();
+        return;
+      }
+      if (window.scrollY < 40) return;
+      const rect = target.getBoundingClientRect();
+      if (rect.top <= window.innerHeight * 0.5) {
+        cleanup();
+      }
+    };
+
+    btn.addEventListener('click', () => {
+      if (target.isConnected) {
+        const rect = target.getBoundingClientRect();
+        const top = Math.max(0, window.scrollY + rect.top - 8);
+        window.scrollTo({ top, behavior: 'instant' });
+      }
+      cleanup();
+    });
+
+    document.body.appendChild(btn);
+    window.addEventListener('scroll', onScroll, { passive: true });
+  }
+
   // 1. Apply immediately at document-start (prevents FOUC!)
   applyState(isClassicEnabled());
 
@@ -1682,6 +1815,7 @@ html.nyx-classic .badge-new {
     injectToggleButton();
     fitAccountUsername();
     initDiscussionObserver();
+    initJumpToFirstUnread();
   };
 
   if (document.readyState === 'loading') {
