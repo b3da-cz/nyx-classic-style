@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Nyx.cz – Classic Style Toggle
 // @namespace    https://nyx.cz/
-// @version      1.1.0
+// @version      1.2.0
 // @description  1-click přepínač mezi novým Nyxem (Catppuccin / jakýkoli skin) a přesným původním tmavým stylem s levým menu.
 // @match        https://nyx.cz/*
 // @match        https://*.nyx.cz/*
@@ -869,7 +869,7 @@ html.nyx-classic #new-posts.pinned .new-posts-action .icon-up-bold {
 }
 
 /* ==========================================================================
-   9. Classic Posts (.post → old .w / .wi / .wh / .wc)
+   9. Classic Posts (.post → old .w / .wi / .wh / .wc, matches img_5.png)
    ========================================================================== */
 html.nyx-classic .block:has(> .posts-container) {
   background: transparent !important;
@@ -889,6 +889,9 @@ html.nyx-classic .post {
   background: #151515 !important;
   border: 1px solid #333333 !important;
   box-shadow: none !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
 }
 
 @media (min-width: 640px) {
@@ -919,25 +922,32 @@ html.nyx-classic .post-avatar .avatar {
   display: block;
 }
 
+/* Uniform 12px Verdana header: author (#d0eb6a bold), time (#ccc bold), activity (400), +X & replies (#d0eb6a bold) */
 html.nyx-classic .post-header {
   background: #232526 !important;
-  padding: 2px 5px !important;
+  padding: 1px 5px !important;
   min-height: 20px !important;
   line-height: 20px !important;
   column-gap: 6px !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
 }
 
 html.nyx-classic .post-author {
   color: #d0eb6a !important;
+  font-family: Verdana, Arial, sans-serif !important;
   font-weight: 700 !important;
   font-size: 12px !important;
 }
 
-html.nyx-classic .post-time {
+html.nyx-classic .post-time,
+html.nyx-classic .post-time > a {
   color: #cccccc !important;
   font-family: Verdana, Arial, sans-serif !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 700 !important;
+  letter-spacing: 0 !important;
 }
 
 html.nyx-classic .post.new {
@@ -945,23 +955,148 @@ html.nyx-classic .post.new {
 }
 
 html.nyx-classic .post.new .post-time,
-html.nyx-classic .post.new .post-time a {
+html.nyx-classic .post.new .post-time > a {
   color: #b60f0f !important;
+}
+
+/* Strip pill chrome from activity/presence in header; keep clean 12px Verdana regular */
+html.nyx-classic .post-presence,
+html.nyx-classic .post-presence > .activity,
+html.nyx-classic .post-presence > .activity > .activity-text,
+html.nyx-classic .post-header .activity {
+  background: transparent !important;
+  border-radius: 0 !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  color: #707275 !important;
+  line-height: 20px !important;
+  height: auto !important;
+}
+
+html.nyx-classic .post-presence > .activity > .activity-text {
+  padding-right: 0 !important;
+}
+
+html.nyx-classic .post-presence > .activity > .status-dot {
+  margin-top: 6px !important;
+}
+
+/* Right-side post header actions: +X rating, "X odpovědí", icons – all 12px Verdana bold #d0eb6a */
+html.nyx-classic .post-actions {
+  gap: 3px !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
+}
+
+html.nyx-classic .post-actions > a:where(:not(.btn)) {
+  min-width: 18px !important;
+  height: 20px !important;
+  padding: 0 2px !important;
+  border-radius: 0 !important;
+  color: #d0eb6a !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
+  line-height: 20px !important;
+}
+
+html.nyx-classic .post-actions > .rating,
+html.nyx-classic .post-actions > .replies,
+html.nyx-classic .post:is(.heat-1, .heat-2, .heat-3, .heat-4, .heat-5) .post-actions > .rating {
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  color: #d0eb6a !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 3px !important;
+  height: 20px !important;
+  line-height: 20px !important;
+}
+
+html.nyx-classic .post-actions > .rating:hover,
+html.nyx-classic .post-actions > .replies:hover {
+  color: #d0eb6a !important;
+  text-decoration: underline !important;
+}
+
+/* Rating list (thumbs-up bar inside post body) */
+html.nyx-classic .rating-list {
+  background: #232526 !important;
+  border-radius: 0 !important;
+  border-bottom: 1px solid #0d0d0d !important;
+  padding: 4px 6px !important;
+  margin: -5px -6px 5px -6px !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
 }
 
 html.nyx-classic .post-body {
   padding: 5px 6px !important;
   background: #151515 !important;
+  color: #cccccc !important;
+  font-family: Verdana, Arial, sans-serif !important;
   font-size: 12px !important;
+  font-weight: 400 !important;
   line-height: 1.4 !important;
 }
 
-html.nyx-classic .prose a {
+html.nyx-classic .prose {
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  color: #cccccc !important;
+}
+
+/* Regular content links inside prose (low specificity via :where so wrappers & mentions always win) */
+html.nyx-classic .prose a:where(:not(.r):not(.rm):not([data-post-link])) {
   color: #b60f0f !important;
 }
 
-html.nyx-classic .prose a:hover {
+html.nyx-classic .prose a:where(:not(.r):not(.rm):not([data-post-link])):hover {
   text-decoration: underline;
+}
+
+/* Clickable post wrappers in /last, friends & notifications render as normal post text (fixes img_7.png) */
+html.nyx-classic .post-titled .prose > a,
+html.nyx-classic .post-friend .prose > a,
+html.nyx-classic .toast-post .post-body > .prose > a,
+html.nyx-classic .prose a[data-post-link] {
+  color: #cccccc !important;
+  font-weight: 400 !important;
+  text-decoration: none !important;
+}
+
+html.nyx-classic .post-titled .prose > a:hover,
+html.nyx-classic .post-friend .prose > a:hover,
+html.nyx-classic .toast-post .post-body > .prose > a:hover,
+html.nyx-classic .prose a[data-post-link]:hover {
+  color: #cccccc !important;
+  text-decoration: none !important;
+}
+
+html.nyx-classic .post-title {
+  color: #d0eb6a !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  margin-bottom: 3px !important;
+}
+
+/* Reply mentions (e.g. QWWERTY:) match old Nyx: bold #d0eb6a, NOT red */
+html.nyx-classic .prose a.r,
+html.nyx-classic .prose a.rm {
+  color: #d0eb6a !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+}
+
+html.nyx-classic .prose a.r:hover,
+html.nyx-classic .prose a.rm:hover {
+  color: #d0eb6a !important;
+  text-decoration: underline !important;
 }
 
 html.nyx-classic .prose blockquote {
@@ -998,7 +1133,171 @@ html.nyx-classic .post.rated-negative .down {
 }
 
 /* ==========================================================================
-   10. Dropdowns, Modals, Chat, Tables & Frontpage Tiles
+   10. Classic Bottom-Right Notifications (collapsed img_5.png & popup img_2.png)
+   ========================================================================== */
+html.nyx-classic .topbar-notifications {
+  position: fixed !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 1001 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 5px 6px !important;
+  margin: 0 !important;
+  background: #151515 !important;
+  border-top: 1px solid #333333 !important;
+  border-left: 1px solid #333333 !important;
+  border-radius: 0 !important;
+  color: #d0eb6a !important;
+  text-decoration: none !important;
+}
+
+html.nyx-classic .topbar-notifications:hover {
+  background: #2b2b2b !important;
+}
+
+html.nyx-classic .topbar-notifications .icon-entypo {
+  color: #d0eb6a !important;
+  font-size: 14px !important;
+}
+
+html.nyx-classic .topbar-notifications .badge {
+  position: absolute !important;
+  top: -8px !important;
+  right: 16px !important;
+  min-width: 15px !important;
+  height: auto !important;
+  padding: 2px 4px !important;
+  background: #d0eb6a !important;
+  color: #000000 !important;
+  border-radius: 12px !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  text-align: center !important;
+}
+
+/* Expanded notification popup right above the bottom-right icon (matches img_2.png) */
+html.nyx-classic #alert-container.toasts,
+html.nyx-classic .toasts {
+  position: fixed !important;
+  right: 6px !important;
+  bottom: 32px !important;
+  left: auto !important;
+  top: auto !important;
+  width: 380px !important;
+  max-width: calc(100vw - 16px) !important;
+  padding: 0 !important;
+  gap: 6px !important;
+  z-index: 1000 !important;
+}
+
+html.nyx-classic body.chat-open #alert-container.toasts,
+html.nyx-classic body.chat-open .toasts {
+  right: calc(var(--chat-w) + 18px) !important;
+}
+
+html.nyx-classic .toast-post {
+  background: #151515 !important;
+  border: 1px solid #333333 !important;
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 15px rgba(0, 0, 0, 0.5) !important;
+  color: #cccccc !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
+}
+
+html.nyx-classic .toast-post .notification {
+  padding: 0 !important;
+}
+
+html.nyx-classic .toast-post .post {
+  display: block !important;
+  min-height: 0 !important;
+  border: 0 !important;
+  margin: 0 !important;
+  padding: 5px 6px !important;
+  background: #151515 !important;
+}
+
+html.nyx-classic .toast-post .post-titled .post-avatar,
+html.nyx-classic .toast-post .post-titled .post-header {
+  display: none !important;
+}
+
+html.nyx-classic .toast-post .post-body {
+  padding: 0 !important;
+  background: transparent !important;
+  --toast-post-max: 12em;
+}
+
+html.nyx-classic .toast-post .post-body > .prose::after {
+  background: linear-gradient(transparent, #151515) !important;
+}
+
+html.nyx-classic .toast-post .notification-replies,
+html.nyx-classic .toast-post .notification-thumbs {
+  margin: 0 !important;
+  padding: 0 6px 4px 6px !important;
+  gap: 0 !important;
+}
+
+html.nyx-classic .toast-post .notification-group.new {
+  background: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+
+html.nyx-classic .toast-post .notification-replies .notification-group > a.reply {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 5px !important;
+  padding: 4px 0 !important;
+  border-top: 1px solid #262626 !important;
+  border-radius: 0 !important;
+  color: #d0eb6a !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  text-decoration: none !important;
+}
+
+html.nyx-classic .toast-post .notification-replies .notification-group > a.reply:hover {
+  background: #1d1d1d !important;
+}
+
+html.nyx-classic .toast-post .notification-replies .notification-group > a.reply .avatar,
+html.nyx-classic .toast-post .notification-thumbs .avatar {
+  width: 20px !important;
+  height: 25px !important;
+  flex: none !important;
+  border-radius: 0 !important;
+}
+
+html.nyx-classic .toast-post .notification-replies .text.prose,
+html.nyx-classic .toast-post .notification-replies .text.prose a {
+  color: #d0eb6a !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+}
+
+html.nyx-classic .toast-post .notification-thumbs {
+  border-top: 1px solid #262626 !important;
+  padding-top: 4px !important;
+}
+
+html.nyx-classic .toast-post .notification-thumbs > .icon-pill {
+  position: static !important;
+  background: transparent !important;
+  color: #d0eb6a !important;
+  padding: 0 !important;
+  margin-right: 4px !important;
+}
+
+/* ==========================================================================
+   11. Dropdowns, Modals, Chat, Tables & Frontpage Tiles
    ========================================================================== */
 html.nyx-classic .dropdown-menu,
 html.nyx-classic dialog.modal {

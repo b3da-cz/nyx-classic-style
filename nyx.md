@@ -89,3 +89,18 @@ V adresáři `nyx/` jsou připraveny dvě varianty (sdílející stejnou sadu p�
 - **Odsazení mezi levým menu a obsahem:** Přidán tvrdý reset `margin: 0` / `padding: 0` / `max-width: none` na `html`, `body`, `.page` (bez ohledu na `.page-capped`) a zúžený okraj `.tabs` / `.layout` na `5px`.
 - **Skrytí `rozbalit` (`.menubar-more`):** Desktopový selektor `.menubar > .menubar-item` dříve zviditelnil mobilní položku `.menubar-more`, nyní je na desktopu explicitně skrytá.
 - **Usermenu a přepínač stylu:** Šipka rozbalení (`.menubar-account > .dropdown-toggle > .icon-entypo`) je skrytá, username je na jednom řádku bez oříznutí (při delším nicku JS automaticky zmenší `font-size`), a přepínač stylu (`původní styl` / `nový styl` s `icon-window`) je schovaný uvnitř usermenu mezi `nastavení` a `soubory`.
+
+---
+
+## 6. Poznatky z dalšího porovnání (`img_7`, `img_5` vs `img_6`, `img_2` – v1.2)
+
+- **`/last` (`img_7.png`) – celý text příspěvku byl červený jako link:** Na `/last` (a u friend/toast příspěvků) nový Nyx obaluje celý obsah příspěvku do `.post-titled .prose > a` (`data-post-link`). Přidáno `:where(:not(.r):not(.rm):not([data-post-link]))` na červené obsahové linky a explicitní pravidlo, aby klikatelný wrapper zůstal běžným textem `#cccccc` (bez podtržení) a název diskuze `.post-title` v `#d0eb6a` bold.
+- **Sjednocení typografie a barev v příspěvcích (`img_5.png` vs `img_6.png`):**
+  - Všechen text v příspěvku (hlavička, čas, aktivita, `+X`, `X odpovědí`, tělo příspěvku) sjednocen na **`Verdana, Arial, sans-serif` `12px`**.
+  - **Čas (`.post-time > a`)** vrácen ze žluté `11px` na klasickou **`#cccccc` bold `12px`** (červená `#b60f0f` zůstává jen u `.post.new`).
+  - **Zmínky / odpovědi (`a.r`, `a.rm`, např. `QWWERTY:`)** vráceny z červené na klasickou **`#d0eb6a` bold** (stejně jako ve starém `nc.css`: `div.wci > a:not(.r):not(.rm):not(.fill)`).
+  - **Hodnocení `+X` a `X odpovědí` (`.post-actions > .rating`, `.replies`)**: zrušen monospace font, šedá barva i pill pozadí u `.heat-1..5` – sjednoceno na **`#d0eb6a` bold `12px` Verdana**.
+  - **Aktivita v hlavičce (`.post-presence .activity`)**: odstraněno tmavé pill pozadí, sjednoceno na `12px` Verdana regular `#707275`.
+- **Upozornění na nové odpovědi vpravo dole (`img_5.png` sbalené & `img_2.png` rozbalené):**
+  - `.topbar-notifications` přesunuto v Classic módu fixně do pravého dolního rohu (`right: 0; bottom: 0; #151515`, rámeček `#333`, ikona `#d0eb6a`, kulatý žlutozelený badge `#d0eb6a` s černým číslem).
+  - Rozbalené notifikace (`#alert-container.toasts` / `.toast-post`) posazené těsně nad ikonu (`right: 6px; bottom: 32px`), v kompaktním `#151515` rámečku `1px solid #333` bez zaoblení, s názvem diskuze v `#d0eb6a` a odpověďmi `.reply` s `20×25` hranatým avatarem a `#d0eb6a` textem.
