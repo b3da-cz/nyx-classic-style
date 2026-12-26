@@ -155,6 +155,10 @@ V adresáři `nyx/` jsou připraveny dvě varianty (sdílející stejnou sadu p�
   - V `.toast-post .post` (WebSocket notifikace palců/odpovědí bez `.post-titled`) byl velký `40×50` pruh s avatarem zmenšen do `16×20` ikony přímo do jednořádkové hlavičky před uživatelské jméno (přes 2-sloupcový CSS Grid na `.toast-post .post`).
   - Vedle času se zobrazuje jednořádkový název klubu (`.nyx-toast-club`, zkrácený přes `text-overflow: ellipsis` s plným názvem v `title` a proklikem na `/discussion/<id>`).
   - Názvy klubů se primárně sbírají pasivně z procházených stránek do `localStorage` (`nyx_classic_club_names`, bez síťového požadavku); při cache miss se dotazuje read-only nástěnka `/discussion/<id>/content/home`, která vrací `<title>` klubu, aniž by označila nepřečtené příspěvky jako přečtené.
+- **Ukazatel nepřečtené pošty v topbaru (v1.6.4, `img_11.png`):**
+  - `.page > .topbar` přepnuto na `justify-content: flex-start` (vyhledávání a online ukazatel zůstávají vpravo přes `margin-left: auto` a `order: 2/3`), takže `.topbar-mail` sedí vždy vlevo (i když jsou search + online sloučené do řádku záložek a zbytek topbaru je prázdný; v diskuzi hned vpravo za `#nyx-classic-topbar-user`).
+  - `.topbar-mail-parts` převedeno na CSS Grid (`20px 20px auto` × `13px 12px`): nahoře červený počet zpráv (`20×13`), pod ním ikona obálky (`20×12`), dohromady přesný obdélník **`20×25`** se stejným rozměrem a poměrem stran `4:5` jako sousední avatar `.avatar-sm`.
+
 
 
 

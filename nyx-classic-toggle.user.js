@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Nyx.cz – Classic Style Toggle
 // @namespace    https://nyx.cz/
-// @version      1.6.3
+// @version      1.6.4
 // @description  Přepínač mezi novým Nyxem a původním layoutem (menu vlevo / nahoře) + dropdown všech palet včetně Custom editoru.
 // @match        https://nyx.cz/*
 // @match        https://*.nyx.cz/*
@@ -1312,7 +1312,7 @@ html.nyx-classic .page > .topbar,
 html.nyx-classic .page > .topbar:has(> .topbar-end) {
   display: flex !important;
   align-items: center !important;
-  justify-content: flex-end !important;
+  justify-content: flex-start !important;
   gap: 8px !important;
   margin: 0 !important;
   margin-inline: 0 !important;
@@ -1323,25 +1323,115 @@ html.nyx-classic .page > .topbar:has(> .topbar-end) {
   border-radius: 0 !important;
 }
 
-html.nyx-classic.${MENU_TOP_CLASS} .page > .topbar {
-  justify-content: flex-start !important;
-}
-
 /* Collapse empty topbar when search + online counter are merged elsewhere */
 html.nyx-classic body:not(.ws-lost) .page > .topbar.nyx-topbar-merged:not(:has(.topbar-mail:not(:empty))):not(:has(#${TOPBAR_USER_ID})) {
   display: none !important;
 }
 
-html.nyx-classic .page > .topbar > .topbar-mail {
-  margin-right: 0 !important;
+html.nyx-classic .page > .topbar > #${TOPBAR_USER_ID} {
+  order: 0 !important;
 }
 
-html.nyx-classic .page > .topbar > #${TOPBAR_USER_ID} + .topbar-mail:not(:empty) {
+html.nyx-classic .page > .topbar > .topbar-mail {
+  order: 1 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  text-decoration: none !important;
+}
+
+html.nyx-classic .page > .topbar:has(> #${TOPBAR_USER_ID}) > .topbar-mail:not(:empty) {
   padding-left: 8px !important;
   border-left: 1px solid var(--nyx-border) !important;
 }
 
+/* Unread mail indicator: count (top) + envelope (bottom) stacked into exact 20x25 box matching avatar */
+html.nyx-classic .topbar-mail-parts {
+  display: inline-grid !important;
+  grid-template-columns: 20px 20px auto !important;
+  grid-template-rows: 13px 12px !important;
+  column-gap: 4px !important;
+  row-gap: 0 !important;
+  align-items: center !important;
+  justify-items: center !important;
+  height: 25px !important;
+}
+
+html.nyx-classic .topbar-mail-parts > .badge {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 20px !important;
+  height: 13px !important;
+  min-width: 20px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: var(--nyx-new) !important;
+  color: var(--nyx-new-text) !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+html.nyx-classic .topbar-mail-parts > .icon-entypo.icon-mail {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 20px !important;
+  height: 12px !important;
+  min-width: 20px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: var(--nyx-panel) !important;
+  color: var(--nyx-text) !important;
+  font-size: 10px !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+}
+
+html.nyx-classic .topbar-mail-parts > .avatar {
+  grid-column: 2 !important;
+  grid-row: 1 / span 2 !important;
+  width: 20px !important;
+  height: 25px !important;
+  display: block !important;
+  flex: none !important;
+  object-fit: cover !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+}
+
+html.nyx-classic .topbar-mail-parts > .topbar-mail-nick {
+  grid-column: 3 !important;
+  grid-row: 1 / span 2 !important;
+  justify-self: start !important;
+  align-self: center !important;
+  padding-left: 2px !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--nyx-text) !important;
+}
+
+html.nyx-classic .page > .topbar > .topbar-mail:hover .topbar-mail-nick {
+  color: var(--nyx-link) !important;
+  text-decoration: underline !important;
+}
+
 html.nyx-classic .page > .topbar > .topbar-search {
+  order: 2 !important;
   margin-left: auto !important;
   flex: 0 1 240px !important;
   max-width: 260px !important;
@@ -1349,10 +1439,15 @@ html.nyx-classic .page > .topbar > .topbar-search {
 }
 
 html.nyx-classic .page > .topbar > .topbar-end {
+  order: 3 !important;
   display: flex !important;
   align-items: center !important;
   gap: 8px !important;
   flex: none !important;
+}
+
+html.nyx-classic .page > .topbar:not(:has(> .topbar-search)) > .topbar-end {
+  margin-left: auto !important;
 }
 
 html.nyx-classic .topbar-search .form-control {
