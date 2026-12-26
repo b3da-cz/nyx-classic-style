@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Nyx.cz – Classic Style Toggle
 // @namespace    https://nyx.cz/
-// @version      1.0.0
+// @version      1.1.0
 // @description  1-click přepínač mezi novým Nyxem (Catppuccin / jakýkoli skin) a přesným původním tmavým stylem s levým menu.
 // @match        https://nyx.cz/*
 // @match        https://*.nyx.cz/*
@@ -15,7 +15,9 @@
   const STORAGE_KEY = 'nyx_classic_mode';
   const ROOT_CLASS = 'nyx-classic';
   const STYLE_ID = 'nyx-classic-style';
-  const TOGGLE_ID = 'nyx-classic-toggle-item';
+  const TOGGLE_BTN_ID = 'nyx-classic-toggle-btn';
+  const TOGGLE_GUEST_ID = 'nyx-classic-toggle-item';
+  const SIDEBAR_NEW_POSTS_ID = 'nyx-classic-new-posts-item';
 
   // Exact classic Nyx CSS extracted from old nc.css + old.png, mapped to the new DOM.
   // Scoped strictly under `html.nyx-classic` so toggling OFF leaves new Nyx 100% untouched.
@@ -125,7 +127,13 @@ html.nyx-classic {
 /* ==========================================================================
    2. Base Typography, Backgrounds & Strip New Skin Decorations
    ========================================================================== */
+html.nyx-classic {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
 html.nyx-classic body {
+  margin: 0 !important;
   background-color: #151515 !important;
   color: #cccccc !important;
   font-family: Verdana, Arial, sans-serif !important;
@@ -173,14 +181,17 @@ html.nyx-classic .post-avatar .avatar {
   }
 
   html.nyx-classic body {
-    padding-left: var(--classic-sidebar-w) !important;
-    padding-top: 0 !important;
+    margin: 0 !important;
+    padding: 0 0 15px var(--classic-sidebar-w) !important;
+    max-width: none !important;
+    width: auto !important;
     min-height: 100vh;
-    box-sizing: border-box;
+    box-sizing: border-box !important;
   }
 
-  /* Override page-capped so content uses full viewport width like old Nyx */
+  /* Override page-capped & any centering/gutter so content sits right next to menu */
   html.nyx-classic body.page-capped {
+    --page-max: none !important;
     --page-right: 0px !important;
     --page-w: 100% !important;
   }
@@ -189,10 +200,15 @@ html.nyx-classic .post-avatar .avatar {
     --page-right: calc(var(--chat-w) + var(--sp-4)) !important;
   }
 
-  html.nyx-classic .page-capped .page {
+  html.nyx-classic .page,
+  html.nyx-classic body > .page,
+  html.nyx-classic body.page-capped .page {
     max-width: none !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
+    width: auto !important;
+    margin: 0 !important;
+    margin-inline: 0 !important;
+    padding: 0 !important;
+    padding-inline: 0 !important;
   }
 
   html.nyx-classic body.chat-open .page > :is(.alerts, .layout, .topbar, .tabs) {
@@ -231,6 +247,11 @@ html.nyx-classic .post-avatar .avatar {
     text-align: right !important;
     font-size: 11px !important;
     line-height: 1.4 !important;
+  }
+
+  /* Hide mobile "rozbalit" button in desktop sidebar */
+  html.nyx-classic body > .menubar > .menubar-item.menubar-more {
+    display: none !important;
   }
 
   html.nyx-classic body > .menubar > .menubar-item > a,
@@ -297,7 +318,7 @@ html.nyx-classic .post-avatar .avatar {
     min-height: 8px;
   }
 
-  /* Account button & dropdown opening cleanly to the right of sidebar */
+  /* Account button: full username on 1 line, no open/closed arrow icon */
   html.nyx-classic body > .menubar .menubar-account {
     display: block !important;
     width: 100% !important;
@@ -305,22 +326,36 @@ html.nyx-classic .post-avatar .avatar {
 
   html.nyx-classic body > .menubar .menubar-account > .dropdown-toggle {
     display: flex !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
     justify-content: flex-end !important;
-    gap: 4px !important;
+    gap: 3px !important;
     width: 100% !important;
     box-sizing: border-box !important;
-    padding: 4px 6px !important;
+    padding: 4px 4px !important;
     font-size: 11px !important;
     color: #d0eb6a !important;
     border: 1px solid transparent !important;
     border-radius: 0 !important;
     background: transparent !important;
+    overflow: hidden !important;
+  }
+
+  /* Remove open/closed chevron arrow in usermenu toggle */
+  html.nyx-classic body > .menubar .menubar-account > .dropdown-toggle > .icon-entypo {
+    display: none !important;
+  }
+
+  html.nyx-classic body > .menubar .menubar-account > .dropdown-toggle .status-dot {
+    width: 6px !important;
+    height: 6px !important;
+    flex: none !important;
   }
 
   html.nyx-classic body > .menubar .menubar-account > .dropdown-toggle .avatar {
-    width: 16px !important;
-    height: 20px !important;
+    width: 14px !important;
+    height: 18px !important;
+    flex: none !important;
     object-fit: cover;
   }
 
@@ -329,10 +364,14 @@ html.nyx-classic .post-avatar .avatar {
     width: auto !important;
     height: auto !important;
     margin: 0 !important;
+    padding: 0 !important;
     clip-path: none !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    max-width: 52px;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+    max-width: none !important;
+    flex: 0 0 auto !important;
+    line-height: 1.2 !important;
   }
 
   html.nyx-classic body > .menubar .menubar-account > .dropdown-toggle:hover,
@@ -368,20 +407,51 @@ html.nyx-classic .post-avatar .avatar {
     font-size: 11px !important;
   }
 
-  /* Pinned new-posts toast respects left sidebar */
-  html.nyx-classic body.page-capped #new-posts.pinned,
-  html.nyx-classic #new-posts.pinned {
-    left: calc(var(--classic-sidebar-w) + 10px) !important;
+  /* Sidebar +X indicator above usermenu when first post is scrolled out of view */
+  html.nyx-classic body > .menubar > #${SIDEBAR_NEW_POSTS_ID} {
+    display: none !important;
+    padding: 3px 5px 5px 5px !important;
+    box-sizing: border-box !important;
   }
+
+  html.nyx-classic body > .menubar > #${SIDEBAR_NEW_POSTS_ID}.is-visible {
+    display: block !important;
+  }
+
+  html.nyx-classic body > .menubar > #${SIDEBAR_NEW_POSTS_ID} > button {
+    display: block !important;
+    width: 100% !important;
+    padding: 3px 5px !important;
+    text-align: center !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: #ffffff !important;
+    background: #b60f0f !important;
+    border: 1px solid #b60f0f !important;
+    border-radius: 0 !important;
+    cursor: pointer !important;
+  }
+
+  html.nyx-classic body > .menubar > #${SIDEBAR_NEW_POSTS_ID} > button:hover {
+    background: #cf1414 !important;
+    border-color: #d0eb6a !important;
+    color: #ffffff !important;
+  }
+}
+
+/* Always hide sidebar +X outside classic desktop mode */
+#${SIDEBAR_NEW_POSTS_ID} {
+  display: none;
 }
 
 /* ==========================================================================
    4. Topbar & Sub-navigation Tabs (classic menu.l2)
    ========================================================================== */
 html.nyx-classic .page > .topbar {
+  margin: 0 !important;
   margin-inline: 0 !important;
-  padding: 5px 10px !important;
-  min-height: 28px !important;
+  padding: 4px 5px !important;
+  min-height: 26px !important;
   background: #151515 !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -402,7 +472,7 @@ html.nyx-classic .topbar-search .form-control {
 }
 
 html.nyx-classic .page > .tabs {
-  margin: 0 10px 10px 10px !important;
+  margin: 0 5px 6px 5px !important;
   padding: 0 !important;
   height: auto !important;
   min-height: 22px !important;
@@ -448,11 +518,18 @@ html.nyx-classic .tab label:hover {
 }
 
 /* ==========================================================================
-   5. Page Container, Blocks, Headers & Layouts
+   5. Page Container, Blocks, Headers & Layouts (tight margin next to menu)
    ========================================================================== */
 html.nyx-classic .layout {
-  padding: 0 10px 15px 10px !important;
-  gap: 10px !important;
+  margin: 0 !important;
+  padding: 0 5px 12px 5px !important;
+  gap: 6px !important;
+}
+
+html.nyx-classic .layout-main,
+html.nyx-classic #discussion-main {
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 html.nyx-classic .block {
@@ -673,7 +750,126 @@ html.nyx-classic .counts > :first-child::before {
 }
 
 /* ==========================================================================
-   8. Classic Posts (.post → old .w / .wi / .wh / .wc)
+   8. Classic New-Posts Bar (inline strip above first post, NEVER fixed)
+   ========================================================================== */
+html.nyx-classic .new-posts-slot {
+  display: block !important;
+  min-height: 0 !important;
+  margin: 8px 0 12px 0 !important;
+  padding: 0 !important;
+}
+
+html.nyx-classic #new-posts,
+html.nyx-classic #new-posts.pinned,
+html.nyx-classic body.page-capped #new-posts.pinned {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: auto !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 50px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #232526 !important;
+  border: 1px solid #333333 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+}
+
+html.nyx-classic #new-posts:hover:where(:not(:disabled)) {
+  background: #2b2d2f !important;
+}
+
+/* Red +X rectangle on left, exact same 40x50 size as post avatars */
+html.nyx-classic #new-posts .new-posts-title {
+  display: flex !important;
+  align-items: stretch !important;
+  flex: none !important;
+  gap: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html.nyx-classic #new-posts [data-new-posts-label] {
+  display: none !important;
+}
+
+html.nyx-classic #new-posts .badge,
+html.nyx-classic #new-posts .badge-new {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 40px !important;
+  height: 50px !important;
+  min-width: 40px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: #b60f0f !important;
+  color: #ffffff !important;
+  border-radius: 0 !important;
+  border-right: 1px solid #171819 !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+}
+
+/* Row of new-post author avatars immediately to the right of +X */
+html.nyx-classic #new-posts .avatar-list,
+html.nyx-classic #new-posts.pinned .avatar-list,
+html.nyx-classic body.chat-open:not(.page-capped) #new-posts.pinned .avatar-list {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  gap: 2px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  padding: 0 2px !important;
+  margin: 0 !important;
+}
+
+html.nyx-classic #new-posts .avatar-list .avatar,
+html.nyx-classic #new-posts.pinned .avatar-list .avatar,
+html.nyx-classic #new-posts.pinned .avatar:nth-last-child(n+5) {
+  display: block !important;
+  width: 40px !important;
+  height: 50px !important;
+  flex: none !important;
+  border-radius: 0 !important;
+  object-fit: cover !important;
+  margin: 0 !important;
+}
+
+/* Right-aligned "Načíst" button */
+html.nyx-classic #new-posts .new-posts-action,
+html.nyx-classic #new-posts.pinned .new-posts-action {
+  margin-left: auto !important;
+  margin-right: 8px !important;
+  align-self: center !important;
+  flex: none !important;
+  height: auto !important;
+  padding: 4px 10px !important;
+  font-size: 11px !important;
+}
+
+html.nyx-classic #new-posts .new-posts-action .icon-up-bold,
+html.nyx-classic #new-posts.pinned .new-posts-action .icon-up-bold {
+  display: none !important;
+}
+
+/* ==========================================================================
+   9. Classic Posts (.post → old .w / .wi / .wh / .wc)
    ========================================================================== */
 html.nyx-classic .block:has(> .posts-container) {
   background: transparent !important;
@@ -802,7 +998,7 @@ html.nyx-classic .post.rated-negative .down {
 }
 
 /* ==========================================================================
-   9. Dropdowns, Modals, Chat, Tables & Frontpage Tiles
+   10. Dropdowns, Modals, Chat, Tables & Frontpage Tiles
    ========================================================================== */
 html.nyx-classic .dropdown-menu,
 html.nyx-classic dialog.modal {
@@ -849,22 +1045,13 @@ html.nyx-classic .badge-new {
   background: #b60f0f !important;
   color: #ffffff !important;
 }
-
-/* ==========================================================================
-   10. Toggle Button Subtle Styling (native in both New and Classic modes)
-   ========================================================================== */
-#${TOGGLE_ID} > button {
-  opacity: 0.78;
-}
-#${TOGGLE_ID} > button:hover {
-  opacity: 1;
-}
-html.nyx-classic #${TOGGLE_ID} {
-  margin-top: 6px !important;
-  border-top: 1px solid #333333 !important;
-  padding-top: 4px !important;
-}
 `;
+
+  let pendingLoadAction = null; // { mode: 'scroll-unread' } | { mode: 'preserve', scrollY: number }
+  let pendingLoadTimer = null;
+  let firstPostVisible = true;
+  let firstPostObserver = null;
+  let observedFirstPost = null;
 
   function isClassicEnabled() {
     try {
@@ -878,7 +1065,7 @@ html.nyx-classic #${TOGGLE_ID} {
     try {
       localStorage.setItem(STORAGE_KEY, enabled ? '1' : '0');
     } catch {
-      // ignore storage errors (e.g. strict private mode)
+      // ignore storage errors
     }
     applyState(enabled);
   }
@@ -895,11 +1082,13 @@ html.nyx-classic #${TOGGLE_ID} {
   }
 
   function updateToggleLabel(enabled) {
-    const btn = document.querySelector(`#${TOGGLE_ID} > button`);
+    const btn =
+      document.getElementById(TOGGLE_BTN_ID) ||
+      document.querySelector(`#${TOGGLE_GUEST_ID} > button`);
     if (!btn) return;
-    const label = btn.querySelector('b');
+    const label = btn.querySelector('.nyx-toggle-label, b');
     if (label) {
-      label.textContent = enabled ? 'nový styl' : 'classic';
+      label.textContent = enabled ? 'nový styl' : 'původní styl';
     }
     btn.title = enabled
       ? 'Přepnout zpět na nový Nyx (Alt+Shift+N)'
@@ -907,33 +1096,141 @@ html.nyx-classic #${TOGGLE_ID} {
     btn.setAttribute('aria-pressed', String(enabled));
   }
 
+  // Ensure full username fits on 1 line in the left sidebar (shrinks font if needed)
+  function fitAccountUsername() {
+    const toggle = document.querySelector('body > .menubar .menubar-account > .dropdown-toggle');
+    if (!toggle) return;
+    const label = toggle.querySelector('.btn-label');
+    if (!label) return;
+
+    // Reset inline overrides first (also restores native state when Classic is OFF)
+    label.style.fontSize = '';
+    toggle.style.gap = '';
+
+    if (!document.documentElement.classList.contains(ROOT_CLASS)) return;
+    if (window.innerWidth < 640) return;
+
+    let size = 11;
+    while (toggle.scrollWidth > toggle.clientWidth && size > 7.5) {
+      size -= 0.5;
+      label.style.fontSize = `${size}px`;
+      if (size <= 9) {
+        toggle.style.gap = '2px';
+      }
+    }
+  }
+
   function applyState(enabled) {
     ensureStyleElement();
     document.documentElement.classList.toggle(ROOT_CLASS, enabled);
     updateToggleLabel(enabled);
+    if (document.body) {
+      requestAnimationFrame(() => {
+        fitAccountUsername();
+        syncSidebarNewPosts();
+      });
+    }
   }
 
   function toggleClassic() {
+    // Close account dropdown cleanly if it was open
+    const accountDropdown = document.querySelector('body > .menubar .menubar-account.shown');
+    if (accountDropdown) {
+      accountDropdown.classList.remove('shown');
+      const toggle = accountDropdown.querySelector('.dropdown-toggle');
+      if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    }
     setClassicEnabled(!document.documentElement.classList.contains(ROOT_CLASS));
   }
 
+  // Point 3: Place style toggle inside usermenu between "nastavení" and "soubory" with icon
   function injectToggleButton() {
-    if (document.getElementById(TOGGLE_ID)) return;
+    if (document.getElementById(TOGGLE_BTN_ID) || document.getElementById(TOGGLE_GUEST_ID)) {
+      return;
+    }
+
+    const dropdownMenu = document.querySelector('body > .menubar .menubar-account > .dropdown-menu');
+    if (dropdownMenu) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = TOGGLE_BTN_ID;
+      btn.className = 'dropdown-item';
+      btn.innerHTML =
+        '<span class="icon-entypo icon-window" aria-hidden="true"></span><span class="nyx-toggle-label"></span>';
+      btn.addEventListener('click', toggleClassic);
+
+      const items = Array.from(dropdownMenu.querySelectorAll('a.dropdown-item, button.dropdown-item'));
+      const settingsItem = items.find(
+        (el) =>
+          (el.getAttribute('href') || '').includes('/settings') ||
+          el.textContent.trim().toLowerCase().startsWith('nastavení')
+      );
+      const filesItem = items.find(
+        (el) =>
+          (el.getAttribute('href') || '').includes('/files') ||
+          el.textContent.trim().toLowerCase().startsWith('soubory')
+      );
+
+      if (settingsItem && settingsItem.parentNode === dropdownMenu) {
+        settingsItem.insertAdjacentElement('afterend', btn);
+      } else if (filesItem && filesItem.parentNode === dropdownMenu) {
+        filesItem.insertAdjacentElement('beforebegin', btn);
+      } else {
+        dropdownMenu.appendChild(btn);
+      }
+
+      updateToggleLabel(isClassicEnabled());
+      return;
+    }
+
+    // Fallback for logged-out guests (no usermenu present)
     const menubar = document.querySelector('body > menu.menubar');
     if (!menubar) return;
 
     const li = document.createElement('li');
-    li.id = TOGGLE_ID;
+    li.id = TOGGLE_GUEST_ID;
     li.className = 'menubar-item';
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.innerHTML = `<span class="icon-entypo icon-window" aria-hidden="true"></span><b></b>`;
+    btn.innerHTML = '<span class="icon-entypo icon-window" aria-hidden="true"></span><b></b>';
     btn.addEventListener('click', toggleClassic);
+    li.appendChild(btn);
+
+    const guestItem = menubar.querySelector('.menubar-guest');
+    if (guestItem) {
+      menubar.insertBefore(li, guestItem);
+    } else {
+      menubar.appendChild(li);
+    }
+
+    updateToggleLabel(isClassicEnabled());
+  }
+
+  // Point 4: Sidebar +X indicator above usermenu when first post is not visible
+  function ensureSidebarNewPostsItem() {
+    let li = document.getElementById(SIDEBAR_NEW_POSTS_ID);
+    if (li) return li;
+
+    const menubar = document.querySelector('body > menu.menubar');
+    if (!menubar) return null;
+
+    li = document.createElement('li');
+    li.id = SIDEBAR_NEW_POSTS_ID;
+    li.className = 'menubar-item';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.title = 'Načíst nové příspěvky a přejít na 1. nepřečtený';
+    btn.addEventListener('click', () => {
+      const nativeBtn = document.getElementById('new-posts');
+      if (!nativeBtn) return;
+      setPendingLoadAction({ mode: 'scroll-unread' });
+      nativeBtn.click();
+    });
 
     li.appendChild(btn);
 
-    // Insert cleanly right before account dropdown (or guest buttons / end)
     const accountItem = menubar.querySelector('.menubar-item:has(.menubar-account)');
     const guestItem = menubar.querySelector('.menubar-guest');
     if (accountItem) {
@@ -943,23 +1240,149 @@ html.nyx-classic #${TOGGLE_ID} {
     } else {
       menubar.appendChild(li);
     }
+    return li;
+  }
 
-    updateToggleLabel(isClassicEnabled());
+  function setPendingLoadAction(action) {
+    pendingLoadAction = action;
+    if (pendingLoadTimer) clearTimeout(pendingLoadTimer);
+    pendingLoadTimer = setTimeout(() => {
+      pendingLoadAction = null;
+    }, 10000);
+  }
+
+  function runPostLoadScroll(action) {
+    if (!action) return;
+    // Run after Nyx's synchronous cf() scroll handler so we override its pn()-based jump
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (action.mode === 'scroll-unread') {
+          const target =
+            document.querySelector('.posts-container > .post.new') ||
+            document.querySelector('.posts-container > .post');
+          if (!target) return;
+          const rect = target.getBoundingClientRect();
+          const top = Math.max(0, window.scrollY + rect.top - 6);
+          window.scrollTo({ top, behavior: 'smooth' });
+        } else if (action.mode === 'preserve') {
+          window.scrollTo({ top: action.scrollY, behavior: 'instant' });
+        }
+      });
+    });
+  }
+
+  function isElementInViewport(el) {
+    if (!el) return true;
+    const rect = el.getBoundingClientRect();
+    return rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+  }
+
+  function observeFirstPost() {
+    const firstPost = document.querySelector('.posts-container > .post');
+    if (firstPost === observedFirstPost) return;
+
+    if (firstPostObserver) {
+      firstPostObserver.disconnect();
+      firstPostObserver = null;
+    }
+    observedFirstPost = firstPost;
+
+    if (!firstPost) {
+      firstPostVisible = true;
+      return;
+    }
+
+    firstPostVisible = isElementInViewport(firstPost);
+    if (typeof IntersectionObserver !== 'undefined') {
+      firstPostObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          firstPostVisible = entry.isIntersecting;
+          syncSidebarNewPosts();
+        },
+        { threshold: 0 }
+      );
+      firstPostObserver.observe(firstPost);
+    }
+  }
+
+  function syncSidebarNewPosts() {
+    const newPostsBtn = document.getElementById('new-posts');
+    const li = ensureSidebarNewPostsItem();
+    if (!li) return;
+
+    const btn = li.querySelector('button');
+    if (!btn) return;
+
+    const isClassic = document.documentElement.classList.contains(ROOT_CLASS);
+    if (!isClassic || !newPostsBtn) {
+      li.classList.remove('is-visible');
+      return;
+    }
+
+    observeFirstPost();
+    const firstPost = document.querySelector('.posts-container > .post');
+    const visible = firstPost ? firstPostVisible : isElementInViewport(newPostsBtn);
+
+    const badge = newPostsBtn.querySelector('.badge');
+    const text = (badge && badge.textContent.trim()) || '+1';
+    if (btn.textContent !== text) {
+      btn.textContent = text;
+    }
+
+    li.classList.toggle('is-visible', !visible);
+  }
+
+  function initDiscussionObserver() {
+    const main = document.getElementById('discussion-main') || document.querySelector('.posts-container')?.parentElement;
+    if (!main) return;
+
+    // Preserve scroll position when clicking the inline #new-posts bar directly
+    main.addEventListener(
+      'click',
+      (e) => {
+        if (!document.documentElement.classList.contains(ROOT_CLASS)) return;
+        const btn = e.target && e.target.closest && e.target.closest('#new-posts');
+        if (btn && !pendingLoadAction) {
+          setPendingLoadAction({ mode: 'preserve', scrollY: window.scrollY });
+        }
+      },
+      true
+    );
+
+    observeFirstPost();
+    syncSidebarNewPosts();
+
+    const observer = new MutationObserver(() => {
+      const hasNewPostsBar = !!document.getElementById('new-posts');
+      if (pendingLoadAction && !hasNewPostsBar && document.querySelector('.posts-container > .post.new')) {
+        const action = pendingLoadAction;
+        pendingLoadAction = null;
+        if (pendingLoadTimer) {
+          clearTimeout(pendingLoadTimer);
+          pendingLoadTimer = null;
+        }
+        runPostLoadScroll(action);
+      }
+      observeFirstPost();
+      syncSidebarNewPosts();
+    });
+
+    observer.observe(main, { childList: true, subtree: true, characterData: true });
   }
 
   // 1. Apply immediately at document-start (prevents FOUC!)
   applyState(isClassicEnabled());
 
-  // 2. Move <style> to end of <head> once DOM is ready so it always wins cascade
-  //    and inject the 1-click toggle button into .menubar
+  // 2. Finalize DOM setup once ready
   const onReady = () => {
     const style = ensureStyleElement();
-    if (document.head && style.parentNode !== document.head) {
-      document.head.appendChild(style);
-    } else if (document.head) {
+    if (document.head) {
       document.head.appendChild(style); // ensure last child in <head>
     }
     injectToggleButton();
+    fitAccountUsername();
+    initDiscussionObserver();
   };
 
   if (document.readyState === 'loading') {
@@ -967,6 +1390,11 @@ html.nyx-classic #${TOGGLE_ID} {
   } else {
     onReady();
   }
+
+  window.addEventListener('resize', () => {
+    fitAccountUsername();
+    syncSidebarNewPosts();
+  });
 
   // 3. Keyboard shortcut: Alt + Shift + N
   window.addEventListener('keydown', (e) => {

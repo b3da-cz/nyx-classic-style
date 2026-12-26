@@ -79,3 +79,13 @@ V adresáři `nyx/` jsou připraveny dvě varianty (sdílející stejnou sadu p�
 
 2. **[`nyx-classic.user.css`](./nyx-classic.user.css)** *(alternativa pro rozšíření Stylus)*
    - Čisté UserCSS pro `nyx.cz` – přepínání přes kliknutí na ikonu Stylus v liště prohlížeče.
+
+---
+
+## 5. Poznatky z živého testování (v1.1)
+
+- **Proč byl `#new-posts` (`+1 Nový příspěvek`) vždy připnutý nahoře:** Funkce `pn()` v novém `cs.js` počítá výšku horní lišty pomocí `V("body > .menubar").getBoundingClientRect().bottom`. Když je `.menubar` fixní levý sloupec (`top: 0; height: 100vh`), `pn()` vrací celou výšku viewportu, takže `cs.js` považuje `#discussion-toolbar` vždy za odscrollovaný mimo obrazovku a přidává `#new-posts.pinned` (a při kliknutí na `Načíst` pak `cf()` skáče na `y = 0`).
+  - **Řešení:** `#new-posts` i `#new-posts.pinned` držíme vždy v toku stránky (`position: static`) přímo v `.new-posts-slot` nad prvním příspěvkem jako pruh (`40×50` červený čtverec `+X` + řada `40×50` avatarů zleva + tlačítko `Načíst` vpravo). Při přímém kliknutí na inline pruh zachováme `window.scrollY` (přepíšeme skok z `cf()`); při odscrollování mimo 1. příspěvek se v levém menu dole nad usermenu ukáže malé červené `+X`, které po kliknutí načte nové příspěvky a plynule odscrolluje na 1. nepřečtený (`.posts-container > .post.new`).
+- **Odsazení mezi levým menu a obsahem:** Přidán tvrdý reset `margin: 0` / `padding: 0` / `max-width: none` na `html`, `body`, `.page` (bez ohledu na `.page-capped`) a zúžený okraj `.tabs` / `.layout` na `5px`.
+- **Skrytí `rozbalit` (`.menubar-more`):** Desktopový selektor `.menubar > .menubar-item` dříve zviditelnil mobilní položku `.menubar-more`, nyní je na desktopu explicitně skrytá.
+- **Usermenu a přepínač stylu:** Šipka rozbalení (`.menubar-account > .dropdown-toggle > .icon-entypo`) je skrytá, username je na jednom řádku bez oříznutí (při delším nicku JS automaticky zmenší `font-size`), a přepínač stylu (`původní styl` / `nový styl` s `icon-window`) je schovaný uvnitř usermenu mezi `nastavení` a `soubory`.
