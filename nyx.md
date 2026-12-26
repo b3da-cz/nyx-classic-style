@@ -113,3 +113,12 @@ V adresáři `nyx/` jsou připraveny dvě varianty (sdílející stejnou sadu p�
 - V `nyx-classic-toggle.user.js` je proto nativní `#jump-to-new` nahrazeno vlastním floating fixed tlačítkem `#nyx-classic-jump-unread` vpravo dole (v Classic módu posazeným nad ikonou notifikací `bottom: 34px; right: 8px`, při otevřeném chatu odsunutým vlevo; funguje i v novém vzhledu):
   - Zobrazí se při otevření diskuze (`body.l-discussion`), která obsahuje `.post.new`, včetně počtu nepřečtených.
   - Po kliknutí okamžitě přeskočí bez animace (`behavior: 'instant'`) na chronologicky první nepřečtený příspěvek (nejstarší `.post.new`) a tlačítko zmizí (stejně tak při ručním odscrollování až na něj).
+
+---
+
+## 8. Global search, topbar a kontrola viditelnosti u „Na první nepřečtený“ (v1.4)
+
+- **Proč byl global search uprostřed:** Nový Nyx přepíná `.topbar:has(> .topbar-end)` na 3-sloupcový CSS Grid (`minmax(max-content, 1fr) minmax(120px, 420px) minmax(max-content, 1fr)`), takže `.topbar-search` v `grid-area: 1/2` končí uprostřed prázdného řádku. Přepnutím `.page > .topbar` na `display: flex; justify-content: flex-end;` sedí vyhledávání vpravo těsně vedle ukazatele online uživatelů (a případná nepřečtená pošta `.topbar-mail` zůstává vlevo přes `margin-right: auto`).
+- **Seznam diskuzí (`sledované` / `historie`):** V Classic desktop módu [`syncTopbarLayout`](file:///Users/b3da/__code/my/scripts/nyx/nyx-classic-toggle.user.js#L1950-L1994) přesune živé DOM uzly `.topbar-search` a `.topbar-end` přímo do pravé části řádku `.page > menu.tabs` (a prázdný `.topbar` schová); při přepnutí zpět na nový vzhled je čistě vrátí zpět do `.topbar`.
+- **Diskuze (`l-discussion`):** `.topbar` zůstává nahoře ve vlastním jednořádkovém pruhu a vpravo za ukazatelem online uživatelů přidává jednořádkový blok `#nyx-classic-topbar-user` (`16×20` avatar + bold přezdívka + thin živý čas `HH:MM:SS`).
+- **Viditelnost tlačítka „Na první nepřečtený“:** [`initJumpToFirstUnread`](file:///Users/b3da/__code/my/scripts/nyx/nyx-classic-toggle.user.js#L1998-L2079) zobrazí tlačítko jen tehdy, když 1. nepřečtený příspěvek není ve viewportu; kontroluje to při načtení DOM, po `window.load` (po dotažení obrázků) i přes `ResizeObserver` na `.posts-container` dokud uživatel nescrolluje.

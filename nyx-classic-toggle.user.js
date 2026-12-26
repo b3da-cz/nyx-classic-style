@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Nyx.cz – Classic Style Toggle
 // @namespace    https://nyx.cz/
-// @version      1.3.0
+// @version      1.4.0
 // @description  1-click přepínač mezi novým Nyxem (Catppuccin / jakýkoli skin) a přesným původním tmavým stylem s levým menu.
 // @match        https://nyx.cz/*
 // @match        https://*.nyx.cz/*
@@ -19,6 +19,8 @@
   const TOGGLE_GUEST_ID = 'nyx-classic-toggle-item';
   const SIDEBAR_NEW_POSTS_ID = 'nyx-classic-new-posts-item';
   const JUMP_UNREAD_ID = 'nyx-classic-jump-unread';
+  const TABS_RIGHT_ID = 'nyx-classic-tabs-right';
+  const TOPBAR_USER_ID = 'nyx-classic-topbar-user';
 
   // Exact classic Nyx CSS extracted from old nc.css + old.png, mapped to the new DOM.
   // Scoped strictly under `html.nyx-classic` so toggling OFF leaves new Nyx 100% untouched.
@@ -448,19 +450,46 @@ html.nyx-classic .post-avatar .avatar {
 /* ==========================================================================
    4. Topbar & Sub-navigation Tabs (classic menu.l2)
    ========================================================================== */
-html.nyx-classic .page > .topbar {
+html.nyx-classic .page > .topbar,
+html.nyx-classic .page > .topbar:has(> .topbar-end) {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
   margin: 0 !important;
   margin-inline: 0 !important;
-  padding: 4px 5px !important;
+  padding: 3px 5px !important;
   min-height: 26px !important;
   background: #151515 !important;
   border: 0 !important;
   border-radius: 0 !important;
 }
 
-html.nyx-classic .topbar-search {
-  margin-left: auto;
-  max-width: 300px;
+/* Collapse empty topbar when search + online counter are merged into sledované/historie tabs */
+html.nyx-classic body:not(.ws-lost) .page > .topbar.nyx-topbar-merged:not(:has(.topbar-mail:not(:empty))) {
+  display: none !important;
+}
+
+html.nyx-classic .page > .topbar > .topbar-mail {
+  margin-right: auto !important;
+}
+
+html.nyx-classic .page > .topbar > .topbar-search {
+  margin-left: auto !important;
+  flex: 0 1 240px !important;
+  max-width: 260px !important;
+  min-width: 140px !important;
+}
+
+html.nyx-classic .page > .topbar > .topbar-mail ~ .topbar-search {
+  margin-left: 0 !important;
+}
+
+html.nyx-classic .page > .topbar > .topbar-end {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: none !important;
 }
 
 html.nyx-classic .topbar-search .form-control {
@@ -472,14 +501,114 @@ html.nyx-classic .topbar-search .form-control {
   border-radius: 3px !important;
 }
 
+/* Single-line logged-in user icon + bold nick + thin clock in discussion topbar */
+#${TOPBAR_USER_ID} {
+  display: none;
+}
+
+html.nyx-classic #${TOPBAR_USER_ID} {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  flex: none !important;
+  white-space: nowrap !important;
+  line-height: 1 !important;
+  margin-left: 4px !important;
+  padding-left: 8px !important;
+  border-left: 1px solid #333333 !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 12px !important;
+  color: #cccccc !important;
+}
+
+html.nyx-classic #${TOPBAR_USER_ID} .nyx-topbar-avatar {
+  width: 16px !important;
+  height: 20px !important;
+  display: block !important;
+  flex: none !important;
+  object-fit: cover !important;
+  border-radius: 0 !important;
+}
+
+html.nyx-classic #${TOPBAR_USER_ID} .nyx-topbar-nick {
+  font-weight: 700 !important;
+  color: #cccccc !important;
+}
+
+html.nyx-classic #${TOPBAR_USER_ID} .nyx-topbar-clock {
+  font-weight: 300 !important;
+  color: #cccccc !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
 html.nyx-classic .page > .tabs {
   margin: 0 5px 6px 5px !important;
   padding: 0 !important;
   height: auto !important;
   min-height: 22px !important;
+  align-items: center !important;
   background: #222222 !important;
   border: 0 !important;
   border-radius: 0 !important;
+}
+
+html.nyx-classic .page > .topbar.nyx-topbar-merged + .tabs {
+  margin-top: 4px !important;
+}
+
+@media (min-width: 640px) {
+  html.nyx-classic .page > .tabs {
+    overflow: visible !important;
+  }
+}
+
+/* Search + online counter moved into sledované/historie tabs row */
+#${TABS_RIGHT_ID} {
+  display: none;
+}
+
+html.nyx-classic #${TABS_RIGHT_ID} {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-left: auto !important;
+  padding: 1px 4px 1px 8px !important;
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+}
+
+html.nyx-classic #${TABS_RIGHT_ID} .topbar-search {
+  position: relative !important;
+  margin-left: 0 !important;
+  flex: 0 1 220px !important;
+  width: 220px !important;
+  max-width: 260px !important;
+  min-width: 120px !important;
+}
+
+html.nyx-classic #${TABS_RIGHT_ID} .topbar-search .form-control {
+  height: 20px !important;
+  padding: 1px 5px !important;
+  font-size: 11px !important;
+}
+
+html.nyx-classic #${TABS_RIGHT_ID} .topbar-end {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex: none !important;
+}
+
+html.nyx-classic #${TABS_RIGHT_ID} .dropdown {
+  position: relative !important;
+}
+
+html.nyx-classic #${TABS_RIGHT_ID} .dropdown-menu {
+  position: absolute !important;
+  top: 100% !important;
+  right: 0 !important;
+  left: auto !important;
+  z-index: 1002 !important;
 }
 
 html.nyx-classic .tab {
@@ -1510,6 +1639,7 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
     if (document.body) {
       requestAnimationFrame(() => {
         fitAccountUsername();
+        syncTopbarLayout();
         syncSidebarNewPosts();
       });
     }
@@ -1754,7 +1884,117 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
     observer.observe(main, { childList: true, subtree: true, characterData: true });
   }
 
+  let clockTimer = null;
+
+  function formatTimeHHMMSS(date) {
+    const h = String(date.getHours()).padStart(2, '0');
+    const m = String(date.getMinutes()).padStart(2, '0');
+    const s = String(date.getSeconds()).padStart(2, '0');
+    return `${h}:${m}:${s}`;
+  }
+
+  function isBookmarksListPage() {
+    if (!document.body) return false;
+    if (document.body.classList.contains('l-bookmarks')) return true;
+    const tabs = document.querySelector('.page > menu.tabs');
+    if (!tabs) return false;
+    return !!tabs.querySelector('a[href="/bookmarks"], a[href="/bookmarks/history"]');
+  }
+
+  function ensureTopbarUserInfo(topbar) {
+    let info = document.getElementById(TOPBAR_USER_ID);
+    if (!info) {
+      const accountToggle = document.querySelector('body > .menubar .menubar-account > .dropdown-toggle');
+      if (!accountToggle) return null;
+
+      const nickEl = accountToggle.querySelector('.btn-label');
+      const avatarEl = accountToggle.querySelector('img.avatar');
+      const nick = nickEl ? nickEl.textContent.trim() : '';
+      if (!nick) return null;
+
+      info = document.createElement('span');
+      info.id = TOPBAR_USER_ID;
+
+      if (avatarEl && avatarEl.getAttribute('src')) {
+        const img = document.createElement('img');
+        img.className = 'nyx-topbar-avatar';
+        img.src = avatarEl.getAttribute('src');
+        img.alt = nick;
+        info.appendChild(img);
+      }
+
+      const nickSpan = document.createElement('span');
+      nickSpan.className = 'nyx-topbar-nick';
+      nickSpan.textContent = nick;
+      info.appendChild(nickSpan);
+
+      const clockSpan = document.createElement('span');
+      clockSpan.className = 'nyx-topbar-clock';
+      clockSpan.textContent = formatTimeHHMMSS(new Date());
+      info.appendChild(clockSpan);
+
+      topbar.appendChild(info);
+    }
+
+    if (!clockTimer) {
+      clockTimer = setInterval(() => {
+        const clockSpan = document.querySelector(`#${TOPBAR_USER_ID} .nyx-topbar-clock`);
+        if (clockSpan && document.documentElement.classList.contains(ROOT_CLASS)) {
+          clockSpan.textContent = formatTimeHHMMSS(new Date());
+        }
+      }, 1000);
+    }
+    return info;
+  }
+
+  function syncTopbarLayout() {
+    const topbar = document.querySelector('.page > .topbar');
+    if (!topbar) return;
+
+    const tabs = document.querySelector('.page > menu.tabs');
+    const isClassicDesktop =
+      document.documentElement.classList.contains(ROOT_CLASS) && window.innerWidth >= 640;
+    const shouldMergeIntoTabs = isClassicDesktop && !!tabs && isBookmarksListPage();
+
+    const search =
+      topbar.querySelector(':scope > .topbar-search') ||
+      document.querySelector(`#${TABS_RIGHT_ID} > .topbar-search`);
+    const end =
+      topbar.querySelector(':scope > .topbar-end') ||
+      document.querySelector(`#${TABS_RIGHT_ID} > .topbar-end`);
+
+    if (shouldMergeIntoTabs) {
+      let holder = document.getElementById(TABS_RIGHT_ID);
+      if (!holder) {
+        holder = document.createElement('li');
+        holder.id = TABS_RIGHT_ID;
+        tabs.appendChild(holder);
+      }
+      if (search && search.parentElement !== holder) holder.appendChild(search);
+      if (end && end.parentElement !== holder) holder.appendChild(end);
+      topbar.classList.add('nyx-topbar-merged');
+
+      const existingInfo = document.getElementById(TOPBAR_USER_ID);
+      if (existingInfo) existingInfo.remove();
+    } else {
+      const holder = document.getElementById(TABS_RIGHT_ID);
+      if (search && search.parentElement !== topbar) topbar.appendChild(search);
+      if (end && end.parentElement !== topbar) topbar.appendChild(end);
+      if (holder) holder.remove();
+      topbar.classList.remove('nyx-topbar-merged');
+
+      // On discussions in Classic desktop mode, append single-line user avatar + bold nick + thin HH:MM:SS on right
+      if (isClassicDesktop && document.body && document.body.classList.contains('l-discussion')) {
+        ensureTopbarUserInfo(topbar);
+      } else {
+        const existingInfo = document.getElementById(TOPBAR_USER_ID);
+        if (existingInfo) existingInfo.remove();
+      }
+    }
+  }
+
   // Floating fixed bottom-right button when opening a discussion with unread posts
+  // Only shown if the 1st unread post is NOT visible in the viewport (re-checked after images load, before scroll)
   function initJumpToFirstUnread() {
     if (!document.body || !document.body.classList.contains('l-discussion')) return;
     if (document.getElementById(JUMP_UNREAD_ID)) return;
@@ -1763,44 +2003,98 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
     if (unread.length === 0) return;
 
     const target = unread[unread.length - 1]; // chronologically 1st unread post (oldest .post.new)
+    const postsContainer = document.querySelector('.posts-container');
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = JUMP_UNREAD_ID;
-    btn.title = 'Přejít na první nepřečtený příspěvek';
-    btn.innerHTML =
-      `<span class="icon-entypo icon-down-bold" aria-hidden="true"></span>` +
-      `<span>Na první nepřečtený</span>` +
-      `<span class="nyx-jump-count">${unread.length}</span>`;
+    let btn = null;
+    let dismissed = false;
+    let userScrolled = false;
+    let resizeObserver = null;
 
-    const cleanup = () => {
-      window.removeEventListener('scroll', onScroll);
-      if (btn.parentNode) btn.remove();
+    const isTargetVisible = () => {
+      if (!target.isConnected) return true;
+      const rect = target.getBoundingClientRect();
+      return rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
     };
 
-    const onScroll = () => {
+    const cleanup = () => {
+      dismissed = true;
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('load', onLayoutCheck);
+      window.removeEventListener('resize', onLayoutCheck);
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+        resizeObserver = null;
+      }
+      if (btn && btn.parentNode) btn.remove();
+      btn = null;
+    };
+
+    const ensureButton = () => {
+      if (btn || dismissed) return;
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = JUMP_UNREAD_ID;
+      btn.title = 'Přejít na první nepřečtený příspěvek';
+      btn.innerHTML =
+        `<span class="icon-entypo icon-down-bold" aria-hidden="true"></span>` +
+        `<span>Na první nepřečtený</span>` +
+        `<span class="nyx-jump-count">${unread.length}</span>`;
+
+      btn.addEventListener('click', () => {
+        if (target.isConnected) {
+          const rect = target.getBoundingClientRect();
+          const top = Math.max(0, window.scrollY + rect.top - 8);
+          window.scrollTo({ top, behavior: 'instant' });
+        }
+        cleanup();
+      });
+
+      document.body.appendChild(btn);
+    };
+
+    const onLayoutCheck = () => {
+      if (dismissed || userScrolled) return;
       if (!target.isConnected || !target.classList.contains('new')) {
         cleanup();
         return;
       }
-      if (window.scrollY < 40) return;
-      const rect = target.getBoundingClientRect();
-      if (rect.top <= window.innerHeight * 0.5) {
+      if (isTargetVisible()) {
+        if (btn && btn.parentNode) {
+          btn.remove();
+          btn = null;
+        }
+      } else {
+        ensureButton();
+      }
+    };
+
+    const onScroll = () => {
+      if (dismissed) return;
+      if (!target.isConnected || !target.classList.contains('new')) {
+        cleanup();
+        return;
+      }
+      if (window.scrollY >= 40) {
+        userScrolled = true;
+      }
+      if (userScrolled && isTargetVisible()) {
         cleanup();
       }
     };
 
-    btn.addEventListener('click', () => {
-      if (target.isConnected) {
-        const rect = target.getBoundingClientRect();
-        const top = Math.max(0, window.scrollY + rect.top - 8);
-        window.scrollTo({ top, behavior: 'instant' });
-      }
-      cleanup();
-    });
-
-    document.body.appendChild(btn);
+    // Check now, after next frame, after window.load (images/embeds), and on container resize before user scrolls
+    onLayoutCheck();
+    requestAnimationFrame(onLayoutCheck);
+    window.addEventListener('load', onLayoutCheck, { once: true });
+    window.addEventListener('resize', onLayoutCheck, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
+
+    if (postsContainer && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        if (!userScrolled) onLayoutCheck();
+      });
+      resizeObserver.observe(postsContainer);
+    }
   }
 
   // 1. Apply immediately at document-start (prevents FOUC!)
@@ -1814,6 +2108,7 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
     }
     injectToggleButton();
     fitAccountUsername();
+    syncTopbarLayout();
     initDiscussionObserver();
     initJumpToFirstUnread();
   };
@@ -1826,6 +2121,7 @@ html.nyx-classic #${JUMP_UNREAD_ID} .nyx-jump-count {
 
   window.addEventListener('resize', () => {
     fitAccountUsername();
+    syncTopbarLayout();
     syncSidebarNewPosts();
   });
 

@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name           Nyx.cz – Classic Style (exact old.png + nc.css)
 @namespace      https://nyx.cz/
-@version        1.2.0
+@version        1.4.0
 @description    Přesný původní tmavý styl Nyxu s levým menu na novém HTML/DOM. Zapínejte/vypínejte jedním kliknutím přes Stylus.
 @author         b3da
 ==/UserStyle== */
@@ -397,19 +397,46 @@
   /* ==========================================================================
      4. Topbar & Sub-navigation Tabs (classic menu.l2)
      ========================================================================== */
-  html .page > .topbar {
+  html .page > .topbar,
+  html .page > .topbar:has(> .topbar-end) {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 8px !important;
     margin: 0 !important;
     margin-inline: 0 !important;
-    padding: 4px 5px !important;
+    padding: 3px 5px !important;
     min-height: 26px !important;
     background: #151515 !important;
     border: 0 !important;
     border-radius: 0 !important;
   }
 
-  html .topbar-search {
-    margin-left: auto;
-    max-width: 300px;
+  /* Collapse empty topbar when search + online counter are merged into sledované/historie tabs */
+  html body:not(.ws-lost) .page > .topbar.nyx-topbar-merged:not(:has(.topbar-mail:not(:empty))) {
+    display: none !important;
+  }
+
+  html .page > .topbar > .topbar-mail {
+    margin-right: auto !important;
+  }
+
+  html .page > .topbar > .topbar-search {
+    margin-left: auto !important;
+    flex: 0 1 240px !important;
+    max-width: 260px !important;
+    min-width: 140px !important;
+  }
+
+  html .page > .topbar > .topbar-mail ~ .topbar-search {
+    margin-left: 0 !important;
+  }
+
+  html .page > .topbar > .topbar-end {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex: none !important;
   }
 
   html .topbar-search .form-control {
@@ -426,9 +453,20 @@
     padding: 0 !important;
     height: auto !important;
     min-height: 22px !important;
+    align-items: center !important;
     background: #222222 !important;
     border: 0 !important;
     border-radius: 0 !important;
+  }
+
+  html .page > .topbar.nyx-topbar-merged + .tabs {
+    margin-top: 4px !important;
+  }
+
+  @media (min-width: 640px) {
+    html .page > .tabs {
+      overflow: visible !important;
+    }
   }
 
   html .tab {
