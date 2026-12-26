@@ -150,5 +150,7 @@ V adresáři `nyx/` jsou připraveny dvě varianty (sdílející stejnou sadu p�
   - V dialogu Custom palety nastaveno `white-space: nowrap` na všech popiscích (včetně `Režim:` / `Zkopírovat z:`) a `width: auto !important` na `<select.form-control>` v toolbaru, aby se `Zkopírovat z:` nezalamovalo.
   - Na událostech (`#attendee-list`, `img_9.png`) [`tagAttendeeList`](file:///Users/b3da/__code/my/scripts/nyx/nyx-classic-toggle.user.js#L3663-L3685) označuje `.list-meta` atributem `data-nyx-attendance="going|interested"` (původní text zůstává pro tooltip i pro nativní Nový Nyx) a v Classic módu ho nahrazuje původními `entypo-nyx` ikonami (`\e811` panáček pro `půjde`, `\e81a` oko s `opacity: 0.55` pro `zajímá`).
   - Řádky přátel (`.list-item.friend` nahoře nad abecedním seznamem) podbarveny přes `var(--nyx-selected-bg)` (`#333` v Dark paletě, stejně jako původní `#attendee-list li.friend`) a `#attendee-list` vrácen `1px` rámeček `var(--nyx-border)`.
+- **Úprava Forest palety (v1.6.2):** Přiblížena původnímu starému Forest vzhledu (`bg`/`surface: #b8b992`, `panel`/`chip: #c8c790`, `text` a přečtený čas `#000000`, `link`/`muted`/`.post-author`/`a.r`: `#3b4f41`, rámečky/linky mezi příspěvky `#858b61`).
+
 
 

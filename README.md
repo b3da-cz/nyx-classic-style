@@ -1,6 +1,6 @@
 # Nyx.cz – Classic Style Toggle
 
-![Version](https://img.shields.io/badge/version-v1.6.1-d0eb6a?style=flat-square&labelColor=232526)
+![Version](https://img.shields.io/badge/version-v1.6.2-d0eb6a?style=flat-square&labelColor=232526)
 ![Status](https://img.shields.io/badge/status-stable-0e7e17?style=flat-square&labelColor=232526)
 ![Site](https://img.shields.io/badge/site-nyx.cz-b60f0f?style=flat-square&labelColor=232526)
 ![Palettes](https://img.shields.io/badge/palettes-11%20%2B%20custom-555555?style=flat-square&labelColor=232526)
@@ -10,23 +10,37 @@
 
 <table>
   <tr>
-    <td align="center">
+    <td align="center" colspan="2">
       <a href="./preview-discussion.png">
         <img src="./preview-discussion.png" alt="Diskuze / Discussion preview" width="280" />
       </a><br />
       <sub><a href="./preview-discussion.png"><b>Diskuze / Discussion</b></a></sub>
     </td>
-    <td align="center">
+    <td align="center" colspan="2">
       <a href="./preview-history.png">
         <img src="./preview-history.png" alt="Historie / History preview" width="280" />
       </a><br />
       <sub><a href="./preview-history.png"><b>Historie / History</b></a></sub>
     </td>
-    <td align="center">
+    <td align="center" colspan="2">
       <a href="./preview-last.png">
         <img src="./preview-last.png" alt="Poslední / Last preview" width="280" />
       </a><br />
       <sub><a href="./preview-last.png"><b>Poslední / Last</b></a></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="3">
+      <a href="./preview-palettes.png">
+        <img src="./preview-palettes.png" alt="Palety & Forest / Palettes & Forest preview" width="420" />
+      </a><br />
+      <sub><a href="./preview-palettes.png"><b>Palety &amp; Forest / Palettes &amp; Forest</b></a></sub>
+    </td>
+    <td align="center" colspan="3">
+      <a href="./preview-custom-palette.png">
+        <img src="./preview-custom-palette.png" alt="Vlastní paleta / Custom palette editor" width="420" />
+      </a><br />
+      <sub><a href="./preview-custom-palette.png"><b>Vlastní paleta / Custom palette</b></a></sub>
     </td>
   </tr>
 </table>
