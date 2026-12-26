@@ -151,6 +151,11 @@ V adresáři `nyx/` jsou připraveny dvě varianty (sdílející stejnou sadu p�
   - Na událostech (`#attendee-list`, `img_9.png`) [`tagAttendeeList`](file:///Users/b3da/__code/my/scripts/nyx/nyx-classic-toggle.user.js#L3663-L3685) označuje `.list-meta` atributem `data-nyx-attendance="going|interested"` (původní text zůstává pro tooltip i pro nativní Nový Nyx) a v Classic módu ho nahrazuje původními `entypo-nyx` ikonami (`\e811` panáček pro `půjde`, `\e81a` oko s `opacity: 0.55` pro `zajímá`).
   - Řádky přátel (`.list-item.friend` nahoře nad abecedním seznamem) podbarveny přes `var(--nyx-selected-bg)` (`#333` v Dark paletě, stejně jako původní `#attendee-list li.friend`) a `#attendee-list` vrácen `1px` rámeček `var(--nyx-border)`.
 - **Úprava Forest palety (v1.6.2):** Přiblížena původnímu starému Forest vzhledu (`bg`/`surface: #b8b992`, `panel`/`chip: #c8c790`, `text` a přečtený čas `#000000`, `link`/`muted`/`.post-author`/`a.r`: `#3b4f41`, rámečky/linky mezi příspěvky `#858b61`).
+- **Kompaktní toast notifikace reakcí (v1.6.3, `img_10.png`):**
+  - V `.toast-post .post` (WebSocket notifikace palců/odpovědí bez `.post-titled`) byl velký `40×50` pruh s avatarem zmenšen do `16×20` ikony přímo do jednořádkové hlavičky před uživatelské jméno (přes 2-sloupcový CSS Grid na `.toast-post .post`).
+  - Vedle času se zobrazuje jednořádkový název klubu (`.nyx-toast-club`, zkrácený přes `text-overflow: ellipsis` s plným názvem v `title` a proklikem na `/discussion/<id>`).
+  - Názvy klubů se primárně sbírají pasivně z procházených stránek do `localStorage` (`nyx_classic_club_names`, bez síťového požadavku); při cache miss se dotazuje read-only nástěnka `/discussion/<id>/content/home`, která vrací `<title>` klubu, aniž by označila nepřečtené příspěvky jako přečtené.
+
 
 
 

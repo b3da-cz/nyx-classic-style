@@ -1,6 +1,6 @@
 # Nyx.cz – Classic Style Toggle
 
-![Version](https://img.shields.io/badge/version-v1.6.2-d0eb6a?style=flat-square&labelColor=232526)
+![Version](https://img.shields.io/badge/version-v1.6.3-d0eb6a?style=flat-square&labelColor=232526)
 ![Status](https://img.shields.io/badge/status-stable-0e7e17?style=flat-square&labelColor=232526)
 ![Site](https://img.shields.io/badge/site-nyx.cz-b60f0f?style=flat-square&labelColor=232526)
 ![Palettes](https://img.shields.io/badge/palettes-11%20%2B%20custom-555555?style=flat-square&labelColor=232526)

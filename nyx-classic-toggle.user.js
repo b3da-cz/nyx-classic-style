@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Nyx.cz – Classic Style Toggle
 // @namespace    https://nyx.cz/
-// @version      1.6.2
+// @version      1.6.3
 // @description  Přepínač mezi novým Nyxem a původním layoutem (menu vlevo / nahoře) + dropdown všech palet včetně Custom editoru.
 // @match        https://nyx.cz/*
 // @match        https://*.nyx.cz/*
@@ -17,6 +17,7 @@
   const LAST_PALETTE_KEY = 'nyx_classic_last_palette';
   const CUSTOM_PALETTE_KEY = 'nyx_classic_custom_palette';
   const MENU_LEFT_KEY = 'nyx_classic_menu_left';
+  const CLUB_NAMES_KEY = 'nyx_classic_club_names';
   const ROOT_CLASS = 'nyx-classic';
   const MENU_TOP_CLASS = 'nyx-menu-top';
   const STYLE_ID = 'nyx-classic-style';
@@ -2266,13 +2267,91 @@ html.nyx-classic .toast-post .notification {
   padding: 0 !important;
 }
 
+.nyx-toast-club {
+  display: none;
+}
+
 html.nyx-classic .toast-post .post {
-  display: block !important;
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important;
+  align-items: stretch !important;
   min-height: 0 !important;
   border: 0 !important;
   margin: 0 !important;
-  padding: 5px 6px !important;
+  padding: 0 !important;
   background: var(--nyx-surface) !important;
+}
+
+html.nyx-classic .toast-post .post > .post-avatar {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  padding: 2px 0 2px 5px !important;
+  background: var(--nyx-panel) !important;
+  border-right: 0 !important;
+}
+
+html.nyx-classic .toast-post .post > .post-avatar .avatar {
+  width: 16px !important;
+  height: 20px !important;
+  display: block !important;
+  flex: none !important;
+  object-fit: cover !important;
+  border-radius: 0 !important;
+}
+
+html.nyx-classic .toast-post .post > .post-header {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  column-gap: 5px !important;
+  min-width: 0 !important;
+  min-height: 24px !important;
+  padding: 2px 5px !important;
+  line-height: 20px !important;
+  overflow: hidden !important;
+}
+
+html.nyx-classic .toast-post .post > .post-header > .post-check {
+  display: none !important;
+}
+
+html.nyx-classic .toast-post .post > .post-header > .post-author,
+html.nyx-classic .toast-post .post > .post-header > .post-time {
+  flex: none !important;
+  white-space: nowrap !important;
+}
+
+html.nyx-classic .toast-post .post > .post-header > .nyx-toast-club {
+  display: inline-block !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-family: Verdana, Arial, sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  color: var(--nyx-muted) !important;
+  text-decoration: none !important;
+}
+
+html.nyx-classic .toast-post .post > .post-header > .nyx-toast-club:empty {
+  display: none !important;
+}
+
+html.nyx-classic .toast-post .post > .post-header > .nyx-toast-club:hover {
+  color: var(--nyx-link) !important;
+  text-decoration: underline !important;
+}
+
+html.nyx-classic .toast-post .post > .post-header > .post-actions {
+  flex: none !important;
+  margin-left: auto !important;
 }
 
 html.nyx-classic .toast-post .post-titled .post-avatar,
@@ -2281,7 +2360,9 @@ html.nyx-classic .toast-post .post-titled .post-header {
 }
 
 html.nyx-classic .toast-post .post-body {
-  padding: 0 !important;
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  padding: 5px 6px !important;
   background: transparent !important;
   --toast-post-max: 12em;
 }
@@ -3964,6 +4045,249 @@ html.nyx-classic.${MENU_TOP_CLASS} #${TOGGLE_GUEST_ID} .nyx-palette-list {
     }
   }
 
+  // ==========================================================================
+  // Toast notifications: club-name cache + read-only /content/home fallback
+  // ==========================================================================
+  const MAX_CLUB_CACHE = 600;
+  let clubNamesCache = null;
+  const clubNameInflight = new Map();
+
+  function loadClubNamesCache(forceReload = false) {
+    if (clubNamesCache && !forceReload) return clubNamesCache;
+    try {
+      const raw = localStorage.getItem(CLUB_NAMES_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      clubNamesCache = parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      clubNamesCache = {};
+    }
+    return clubNamesCache;
+  }
+
+  function persistClubNamesCache() {
+    if (!clubNamesCache) return;
+    const keys = Object.keys(clubNamesCache);
+    if (keys.length > MAX_CLUB_CACHE) {
+      keys.slice(0, keys.length - MAX_CLUB_CACHE).forEach((k) => {
+        delete clubNamesCache[k];
+      });
+    }
+    try {
+      localStorage.setItem(CLUB_NAMES_KEY, JSON.stringify(clubNamesCache));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  function isValidClubName(name) {
+    if (!name) return false;
+    const clean = name.trim();
+    if (!clean) return false;
+    const lower = clean.toLowerCase();
+    if (lower.startsWith('[nyx]') || lower.startsWith('nyx.cz ·') || lower === 'úvodní stránka') {
+      return false;
+    }
+    return true;
+  }
+
+  function setClubNameCached(id, name, deferSave = false) {
+    if (!id || !isValidClubName(name)) return false;
+    const cache = loadClubNamesCache();
+    const clean = name.trim();
+    const changed = cache[id] !== clean;
+    // Keep recency order
+    if (Object.prototype.hasOwnProperty.call(cache, id)) {
+      delete cache[id];
+    }
+    cache[id] = clean;
+    if (changed && !deferSave) {
+      persistClubNamesCache();
+    }
+    return changed;
+  }
+
+  function harvestClubNamesFromDOM(root = document) {
+    let dirty = false;
+
+    // 1. Current discussion page title
+    const loc = typeof window !== 'undefined' && window.location ? window.location.pathname : '';
+    const pageMatch = /^\/discussion\/(\d+)(?:\/|$)/.exec(loc || '');
+    if (pageMatch) {
+      const id = pageMatch[1];
+      const titleEl = document.querySelector('.block-header .block-header-title');
+      const title = (titleEl && titleEl.textContent) || document.title || '';
+      if (setClubNameCached(id, title, true)) dirty = true;
+    }
+
+    // 2. Bookmarks, history, topics, /last, search & event cards
+    const links = root.querySelectorAll(
+      'a.post-title[href], .list-name a[href], a.list-name[href], .card-header a[href]'
+    );
+    links.forEach((a) => {
+      const href = a.getAttribute('href') || '';
+      const m = /^\/discussion\/(\d+)(?:[?#]|$)/.exec(href);
+      if (!m) return;
+      if (setClubNameCached(m[1], a.textContent || '', true)) dirty = true;
+    });
+
+    if (dirty) persistClubNamesCache();
+  }
+
+  function decodeHtmlEntities(str) {
+    const ta = document.createElement('textarea');
+    ta.innerHTML = str;
+    return ta.value;
+  }
+
+  function getCachedClubName(discussionId) {
+    const cache = loadClubNamesCache();
+    if (cache[discussionId]) return cache[discussionId];
+    // Refresh once from localStorage in case another tab harvested it
+    const fresh = loadClubNamesCache(true);
+    return fresh[discussionId] || null;
+  }
+
+  function resolveClubName(discussionId) {
+    if (!discussionId) return Promise.resolve(null);
+    const cached = getCachedClubName(discussionId);
+    if (cached) return Promise.resolve(cached);
+
+    if (clubNameInflight.has(discussionId)) {
+      return clubNameInflight.get(discussionId);
+    }
+
+    if (typeof fetch !== 'function') return Promise.resolve(null);
+
+    // Read-only nástěnka (/content/home) returns <title> without marking posts as read
+    const promise = fetch(`/discussion/${discussionId}/content/home`, {
+      credentials: 'same-origin',
+    })
+      .then((res) => (res.ok ? res.text() : ''))
+      .then((html) => {
+        const m = /<title>([\s\S]*?)<\/title>/i.exec(html);
+        if (!m) return null;
+        const decoded = decodeHtmlEntities(m[1]).trim();
+        if (!isValidClubName(decoded)) return null;
+        setClubNameCached(discussionId, decoded);
+        return decoded;
+      })
+      .catch(() => null)
+      .finally(() => {
+        clubNameInflight.delete(discussionId);
+      });
+
+    clubNameInflight.set(discussionId, promise);
+    return promise;
+  }
+
+  function extractToastDiscussionId(toastEl) {
+    const candidates = [
+      toastEl.querySelector('.post-time > a[href]'),
+      toastEl.querySelector('.post-body .prose a[data-post-link][href]'),
+      toastEl.querySelector('.notification-replies a.reply[href]'),
+      toastEl.querySelector('a[href*="/discussion/"]'),
+    ];
+    for (const el of candidates) {
+      if (!el) continue;
+      const href = el.getAttribute('href') || '';
+      const m = /\/discussion\/(\d+)(?:\/|$)/.exec(href);
+      if (m) return m[1];
+    }
+    return null;
+  }
+
+  function enhanceToastPost(toastEl) {
+    if (!toastEl) return;
+    const post = toastEl.querySelector('.post:not(.post-titled)');
+    if (!post) return;
+
+    const header = post.querySelector(':scope > .post-header') || post.querySelector('.post-header');
+    if (!header || header.querySelector('.nyx-toast-club')) return;
+
+    const discussionId = extractToastDiscussionId(toastEl);
+    if (!discussionId) return;
+
+    const clubLink = document.createElement('a');
+    clubLink.className = 'nyx-toast-club';
+    clubLink.href = `/discussion/${discussionId}`;
+
+    const timeEl = header.querySelector('.post-time');
+    const authorEl = header.querySelector('.post-author');
+    if (timeEl) {
+      timeEl.insertAdjacentElement('afterend', clubLink);
+    } else if (authorEl) {
+      authorEl.insertAdjacentElement('afterend', clubLink);
+    } else {
+      header.prepend(clubLink);
+    }
+
+    const immediate = getCachedClubName(discussionId);
+    if (immediate) {
+      clubLink.textContent = immediate;
+      clubLink.title = immediate;
+      return;
+    }
+
+    resolveClubName(discussionId).then((name) => {
+      if (!name || !clubLink.isConnected) return;
+      clubLink.textContent = name;
+      clubLink.title = name;
+    });
+  }
+
+  function scanToasts(root = document) {
+    if (root.matches && root.matches('.toast-post')) {
+      enhanceToastPost(root);
+    }
+    if (root.querySelectorAll) {
+      root.querySelectorAll('.toast-post').forEach(enhanceToastPost);
+    }
+  }
+
+  function initToastObserver() {
+    if (!document.body || typeof MutationObserver === 'undefined') return;
+    scanToasts(document);
+
+    let observedContainer = null;
+    let containerObserver = null;
+
+    const attachToContainer = (container) => {
+      if (!container || container === observedContainer) return;
+      if (containerObserver) containerObserver.disconnect();
+      observedContainer = container;
+      scanToasts(container);
+      containerObserver = new MutationObserver((mutations) => {
+        mutations.forEach((mut) => {
+          mut.addedNodes.forEach((node) => {
+            if (node.nodeType === 1) scanToasts(node);
+          });
+        });
+      });
+      containerObserver.observe(container, { childList: true, subtree: true });
+    };
+
+    const existing = document.getElementById('alert-container');
+    if (existing) attachToContainer(existing);
+
+    const bodyObserver = new MutationObserver((mutations) => {
+      mutations.forEach((mut) => {
+        mut.addedNodes.forEach((node) => {
+          if (node.nodeType !== 1) return;
+          if (node.id === 'alert-container' || node.classList?.contains('toasts')) {
+            attachToContainer(node);
+          } else {
+            const inner = node.querySelector && node.querySelector('#alert-container, .toast-post');
+            if (inner) {
+              if (inner.id === 'alert-container') attachToContainer(inner);
+              else scanToasts(node);
+            }
+          }
+        });
+      });
+    });
+    bodyObserver.observe(document.body, { childList: true });
+  }
+
   // 1. Apply immediately at document-start (prevents FOUC!)
   applyPalette(getActivePalette());
 
@@ -3979,6 +4303,8 @@ html.nyx-classic.${MENU_TOP_CLASS} #${TOGGLE_GUEST_ID} .nyx-palette-list {
     fitAccountUsername();
     syncTopbarLayout();
     tagAttendeeList();
+    harvestClubNamesFromDOM();
+    initToastObserver();
     initDiscussionObserver();
     initJumpToFirstUnread();
   };
